@@ -1,0 +1,387 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import Alert from '../../modules/shared/ui/Alert.astro';
+import { env } from 'cloudflare:workers';
+import {
+  PenTool,
+  Music,
+  Users,
+  Piano,
+  UploadCloud,
+  ArrowRight,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const siteKey = env?.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+const defaultService = (Astro.url.searchParams.get('layanan') || 'aransemen_satb').toLowerCase();
+const refScore = Astro.url.searchParams.get('ref') || '';
+const refKey = Astro.url.searchParams.get('key') || '';
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Jasa Notasi', href: '/jasa-tulis' },
+  { label: 'Formulir Permohonan' },
+];
+---
+
+<BaseLayout
+  title="Formulir Permohonan Jasa Notasi Musik | Partiatur"
+  description="Kirimkan permohonan transkripsi notasi, aransemen paduan suara SATB, atau iringan organ liturgi Katolik."
+>
+  <div class="max-w-3xl mx-auto space-y-6 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-6 sm:p-10 shadow-sm space-y-8">
+      <!-- Header -->
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-[var(--radius-field)] bg-primary/10 text-primary flex items-center justify-center mx-auto">
+          <PenTool class="w-6 h-6 stroke-[1.75]" />
+        </div>
+        <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+          Formulir Permohonan Jasa Notasi
+        </h1>
+        <p class="text-caption text-base-content/75 max-w-md mx-auto leading-relaxed font-sans">
+          Lengkapi rincian kebutuhan musik liturgi Anda di bawah ini. Kami akan memeriksa materi dan mengirimkan estimasi penawaran via WhatsApp dalam 1x24 jam.
+        </p>
+      </div>
+
+      <!-- Feedback Alert -->
+      <div id="form-error-alert" class="hidden" role="alert">
+        <Alert variant="error" title="Gagal Mengirim Permohonan" id="form-error-text">
+        </Alert>
+      </div>
+
+      <!-- Main Form -->
+      <form id="service-form" class="space-y-6">
+        <!-- 1. Pilihan Layanan -->
+        <div class="space-y-3">
+          <label class="block text-caption font-bold text-base-content uppercase tracking-wider">
+            1. Pilih Jenis Layanan <span class="text-error">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="cursor-pointer">
+              <input
+                type="radio"
+                name="serviceType"
+                value="transkripsi"
+                class="peer sr-only"
+                checked={defaultService === 'transkripsi'}
+              />
+              <div class="p-4 rounded-[var(--radius-box)] border border-ink bg-base-100 peer-checked:border-primary peer-checked:bg-base-200/50 peer-checked:ring-1 peer-checked:ring-primary transition-all text-left space-y-1.5 h-full flex flex-col justify-between">
+                <div>
+                  <div class="font-serif-liturgical font-bold text-caption text-base-content flex items-center gap-1.5">
+                    <Music class="w-4 h-4 stroke-[1.75] text-primary" />
+                    <span>Transkripsi Notasi</span>
+                  </div>
+                  <div class="text-caption text-base-content/70">Balok ke Angka / Sebaliknya</div>
+                </div>
+                <div class="text-caption text-primary font-mono font-semibold pt-1">
+                  Mulai Rp 25.000 / hal
+                </div>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input
+                type="radio"
+                name="serviceType"
+                value="aransemen_satb"
+                class="peer sr-only"
+                checked={defaultService === 'aransemen_satb'}
+              />
+              <div class="p-4 rounded-[var(--radius-box)] border border-ink bg-base-100 peer-checked:border-primary peer-checked:bg-base-200/50 peer-checked:ring-1 peer-checked:ring-primary transition-all text-left space-y-1.5 h-full flex flex-col justify-between">
+                <div>
+                  <div class="font-serif-liturgical font-bold text-caption text-base-content flex items-center gap-1.5">
+                    <Users class="w-4 h-4 stroke-[1.75] text-primary" />
+                    <span>Aransemen SATB</span>
+                  </div>
+                  <div class="text-caption text-base-content/70">Paduan Suara 4 Suara</div>
+                </div>
+                <div class="text-caption text-primary font-mono font-semibold pt-1">
+                  Mulai Rp 150.000 / lagu
+                </div>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input
+                type="radio"
+                name="serviceType"
+                value="iringan_organ"
+                class="peer sr-only"
+                checked={defaultService === 'iringan_organ'}
+              />
+              <div class="p-4 rounded-[var(--radius-box)] border border-ink bg-base-100 peer-checked:border-primary peer-checked:bg-base-200/50 peer-checked:ring-1 peer-checked:ring-primary transition-all text-left space-y-1.5 h-full flex flex-col justify-between">
+                <div>
+                  <div class="font-serif-liturgical font-bold text-caption text-base-content flex items-center gap-1.5">
+                    <Piano class="w-4 h-4 stroke-[1.75] text-primary" />
+                    <span>Iringan Organ</span>
+                  </div>
+                  <div class="text-caption text-base-content/70">Organ / Keyboard Liturgis</div>
+                </div>
+                <div class="text-caption text-primary font-mono font-semibold pt-1">
+                  Mulai Rp 100.000 / lagu
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. Data Pemesan -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label for="clientName" class="text-caption font-semibold text-base-content block">
+              Nama Lengkap / Nama Paduan Suara <span class="text-error">*</span>
+            </label>
+            <input
+              type="text"
+              id="clientName"
+              name="clientName"
+              required
+              placeholder="Contoh: Maria / Koor Caecilia Paroki"
+              class="input input-bordered w-full text-caption bg-base-100 rounded-[var(--radius-field)] border-ink focus:border-primary min-h-[44px]"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <label for="clientWhatsapp" class="text-caption font-semibold text-base-content block">
+              Nomor WhatsApp Aktif <span class="text-error">*</span>
+            </label>
+            <input
+              type="tel"
+              id="clientWhatsapp"
+              name="clientWhatsapp"
+              required
+              placeholder="081234567890"
+              class="input input-bordered w-full text-caption font-mono bg-base-100 rounded-[var(--radius-field)] border-ink focus:border-primary min-h-[44px]"
+            />
+            <p class="text-caption text-base-content/60">
+              Untuk konfirmasi penawaran biaya dan koordinasi draf notasi.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3. Catatan Kebutuhan -->
+        <div class="space-y-1">
+          <label for="notes" class="text-caption font-semibold text-base-content block">
+            Catatan Khusus & Kebutuhan Lagu
+          </label>
+          <textarea
+            id="notes"
+            name="notes"
+            rows="3"
+            placeholder="Tuliskan judul lagu, nada dasar yang diinginkan, jumlah bait, pembagian suara, atau waktu pelaksanaan liturgi..."
+            class="textarea textarea-bordered w-full text-caption bg-base-100 rounded-[var(--radius-field)] border-ink focus:border-primary"
+          >{refScore ? `Permohonan transposisi atau aransemen khusus untuk partitur: ${refScore}${refKey ? ` (kunci asli: ${refKey})` : ''}` : ''}</textarea>
+        </div>
+
+        <!-- 4. Unggah Berkas Lampiran Referensi (Audio Klien & Foto Partitur) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-caption font-bold text-base-content uppercase tracking-wider block">
+              4. Berkas Referensi / Materi Lagu
+            </label>
+            <span class="text-caption text-base-content/60">Maks. 5 berkas (Audio &le; 50MB, Foto/PDF &le; 15MB)</span>
+          </div>
+
+          <!-- Dropzone Area Interaktif -->
+          <div
+            id="dropzone"
+            class="border-2 border-dashed border-ink hover:border-primary rounded-[var(--radius-box)] p-6 text-center cursor-pointer bg-base-100 hover:bg-base-200/50 transition-colors flex flex-col items-center justify-center gap-2"
+          >
+            <input
+              type="file"
+              id="file-input"
+              multiple
+              accept=".mp3,.m4a,.wav,.jpg,.jpeg,.png,.pdf"
+              class="hidden"
+            />
+            <div class="w-12 h-12 rounded-full bg-base-200 text-primary flex items-center justify-center">
+              <UploadCloud class="w-6 h-6 stroke-[1.75]" />
+            </div>
+            <div class="space-y-0.5">
+              <div class="font-bold text-caption text-base-content">
+                Klik untuk memilih berkas atau seret berkas ke sini
+              </div>
+              <p class="text-caption text-base-content/70 font-sans">
+                Mendukung rekaman audio ponsel (.mp3, .m4a, .wav), lembar foto naskah (.jpg, .png), atau dokumen .pdf
+              </p>
+            </div>
+          </div>
+
+          <!-- Daftar Berkas Terunggah -->
+          <div id="file-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 5. Cloudflare Turnstile -->
+        <div class="pt-2">
+          <div
+            class="cf-turnstile"
+            data-sitekey={siteKey}
+            data-theme="auto"
+            data-size="flexible"
+          ></div>
+        </div>
+
+        <!-- 6. Tombol Kirim -->
+        <div class="pt-2">
+          <button
+            type="submit"
+            id="btn-submit-service"
+            class="btn btn-primary w-full min-h-[48px] rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center justify-center gap-2 shadow-xs"
+          >
+            <span>Kirimkan Permohonan Jasa Notasi</span>
+            <ArrowRight class="w-4 h-4 stroke-[1.75]" />
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</BaseLayout>
+
+<script is:inline nonce={Astro.locals.cspNonce}>
+  let uploadedFileKeys = [];
+  const maxFiles = 5;
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('file-input');
+  const fileList = document.getElementById('file-list');
+  const form = document.getElementById('service-form');
+  const alertEl = document.getElementById('form-error-alert');
+  const alertText = document.getElementById('form-error-text');
+  const btnSubmit = document.getElementById('btn-submit-service');
+
+  if (dropzone && fileInput) {
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('border-primary');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('border-primary');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('border-primary');
+      if (e.dataTransfer.files) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files) {
+        handleFiles(e.target.files);
+      }
+    });
+  }
+
+  function handleFiles(files) {
+    if (uploadedFileKeys.length + files.length > maxFiles) {
+      alert(`Maksimal hanya dapat melampirkan ${maxFiles} berkas.`);
+      return;
+    }
+
+    for (const file of files) {
+      uploadSingleFile(file);
+    }
+  }
+
+  async function uploadSingleFile(file) {
+    const itemEl = document.createElement('div');
+    itemEl.className = 'flex items-center justify-between p-3 rounded-[var(--radius-field)] bg-base-200/80 text-caption border border-ink';
+    itemEl.innerHTML = `
+      <div class="flex items-center gap-2 truncate">
+        <span class="truncate font-medium text-base-content">${file.name}</span>
+        <span class="text-base-content/60 font-tabular font-mono">(${(file.size / (1024 * 1024)).toFixed(2)} MB)</span>
+      </div>
+      <div class="file-status text-caption text-primary flex items-center gap-2">
+        <span class="loading loading-spinner loading-xs"></span> Mengunggah...
+      </div>
+    `;
+    fileList.appendChild(itemEl);
+
+    const statusEl = itemEl.querySelector('.file-status');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/jasa/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        uploadedFileKeys.push(data.fileKey);
+        statusEl.innerHTML = `
+          <span class="text-success font-semibold">✓ Terunggah</span>
+          <button type="button" class="text-error hover:opacity-80 ml-2 font-bold remove-btn">✕</button>
+        `;
+        const removeBtn = statusEl.querySelector('.remove-btn');
+        removeBtn.addEventListener('click', () => {
+          uploadedFileKeys = uploadedFileKeys.filter((k) => k !== data.fileKey);
+          itemEl.remove();
+        });
+      } else {
+        statusEl.innerHTML = `<span class="text-error font-semibold">${data.error || 'Gagal'}</span>`;
+      }
+    } catch (e) {
+      statusEl.innerHTML = `<span class="text-error font-semibold">Gagal unggah</span>`;
+    }
+  }
+
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertEl.classList.add('hidden');
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = 'Memproses Permohonan...';
+
+      const formData = new FormData(form);
+      const serviceType = formData.get('serviceType');
+      const clientName = formData.get('clientName');
+      const clientWhatsapp = formData.get('clientWhatsapp');
+      const notes = formData.get('notes');
+      const turnstileToken = formData.get('cf-turnstile-response');
+
+      try {
+        const res = await fetch('/api/jasa/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            serviceType,
+            clientName,
+            clientWhatsapp,
+            notes,
+            attachmentPaths: uploadedFileKeys,
+            turnstileToken,
+          }),
+        });
+
+        const data = await res.json();
+        if (res.ok && data.success) {
+          window.location.href = `/jasa-tulis/konfirmasi?code=${encodeURIComponent(data.requestCode)}`;
+        } else {
+          alertEl.classList.remove('hidden');
+          if (alertText) alertText.textContent = data.error || 'Terjadi kesalahan saat mengirim permohonan.';
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = 'Kirimkan Permohonan Jasa Notasi →';
+        }
+      } catch (err) {
+        alertEl.classList.remove('hidden');
+        if (alertText) alertText.textContent = 'Terjadi kesalahan koneksi jaringan.';
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Kirimkan Permohonan Jasa Notasi →';
+      }
+    });
+  }
+</script>

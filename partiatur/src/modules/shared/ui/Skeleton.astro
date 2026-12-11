@@ -1,0 +1,41 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  variant?: 'rect' | 'circle' | 'text';
+  width?: string;
+  height?: string;
+}
+
+const {
+  variant = 'rect',
+  width,
+  height,
+  class: className,
+  style = '',
+  ...rest
+} = Astro.props;
+
+const variantClasses = {
+  rect: 'rounded-[var(--radius-field)]',
+  circle: 'rounded-full',
+  text: 'rounded-sm h-4 w-full',
+};
+
+const customStyle = [
+  width && `width: ${width};`,
+  height && `height: ${height};`,
+  style,
+].filter(Boolean).join(' ');
+---
+
+<div
+  class:list={[
+    'skeleton bg-base-300 animate-pulse',
+    variantClasses[variant],
+    className,
+  ]}
+  style={customStyle}
+  aria-hidden="true"
+  {...rest}
+/>

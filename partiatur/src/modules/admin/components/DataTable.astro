@@ -1,0 +1,53 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  title?: string;
+  totalCount?: number;
+}
+
+const { title, totalCount, class: className, ...rest } = Astro.props;
+---
+
+<div
+  class:list={[
+    'bg-base-100 rounded-[var(--radius-box)] border border-ink shadow-xs overflow-hidden',
+    className,
+  ]}
+  {...rest}
+>
+  {(title || Astro.slots.has('actions')) && (
+    <div class="p-4 sm:p-5 border-b border-ink flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {title && (
+        <div class="flex items-center gap-2">
+          <h3 class="font-serif-liturgical text-base sm:text-lg font-bold text-base-content">
+            {title}
+          </h3>
+          {totalCount !== undefined && (
+            <span class="badge badge-sm badge-neutral font-tabular font-medium text-badge">
+              {totalCount} item
+            </span>
+          )}
+        </div>
+      )}
+
+      {Astro.slots.has('actions') && (
+        <div class="flex items-center gap-2">
+          <slot name="actions" />
+        </div>
+      )}
+    </div>
+  )}
+
+  <div class="overflow-x-auto w-full">
+    <table class="table table-sm sm:table-md w-full text-caption">
+      <slot />
+    </table>
+  </div>
+
+  {Astro.slots.has('footer') && (
+    <div class="p-4 border-t border-ink bg-base-200/50">
+      <slot name="footer" />
+    </div>
+  )}
+</div>

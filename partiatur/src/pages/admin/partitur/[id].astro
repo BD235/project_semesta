@@ -1,0 +1,511 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../modules/shared/db/client';
+import { scores } from '../../../modules/shared/db/schema';
+import { eq, type InferSelectModel } from 'drizzle-orm';
+import { verifyAdminAuth } from '../../../modules/auth/access';
+import { formatDateTime } from '../../../modules/shared/lib/format';
+import { env } from 'cloudflare:workers';
+import {
+  ArrowLeft,
+  Save,
+  ExternalLink,
+  FileMusic,
+  DollarSign,
+  Layers,
+  ShieldCheck,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const auth = await verifyAdminAuth(Astro.request, env || {});
+
+if (!auth.authenticated) {
+  return Astro.redirect('/admin/login');
+}
+
+const { id } = Astro.params;
+const scoreId = Number(id);
+
+if (!scoreId || isNaN(scoreId)) {
+  return Astro.redirect('/admin/partitur');
+}
+
+type ScoreItem = InferSelectModel<typeof scores>;
+let score: ScoreItem | null = null;
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+    const scoreList = await db.select().from(scores).where(eq(scores.id, scoreId)).limit(1);
+    score = scoreList[0] || null;
+  } catch (err) {
+    console.error('Failed to load score for editing:', err);
+  }
+}
+
+if (!score) {
+  return Astro.redirect('/admin/partitur');
+}
+---
+
+<AdminLayout title={`Ubah Partitur: ${score.title}`} activeNav="partitur" adminEmail={auth.email}>
+  <div class="max-w-4xl mx-auto space-y-6">
+    <!-- Breadcrumb & Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <a
+          href="/admin/partitur"
+          class="inline-flex items-center gap-1.5 text-caption font-medium text-base-content/70 hover:text-primary transition-colors mb-2"
+        >
+          <ArrowLeft class="w-4 h-4 stroke-[2]" />
+          <span>Kembali ke Katalog Partitur</span>
+        </a>
+        <h1 class="text-h2 font-bold font-serif-liturgical text-base-content">
+          Ubah Partitur: {score.title}
+        </h1>
+        <p class="text-caption text-base-content/70 mt-0.5">
+          ID #{score.id} • Terakhir diperbarui: {formatDateTime(score.updatedAt)}
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a
+          href={`/partitur/${score.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-sm min-h-[40px] px-4 btn-outline border-ink text-caption rounded-[var(--radius-field)] inline-flex items-center gap-1.5"
+        >
+          <span>Lihat Halaman Publik</span>
+          <ExternalLink class="w-3.5 h-3.5 stroke-[1.75]" />
+        </a>
+      </div>
+    </div>
+
+    <!-- Alert / Feedback Box -->
+    <div id="form-feedback" class="hidden p-4 rounded-[var(--radius-field)] text-caption font-medium border" role="status"></div>
+
+    <!-- Score Form -->
+    <form id="score-form" class="space-y-6 bg-base-100 p-6 sm:p-8 rounded-[var(--radius-box)] border border-ink shadow-xs">
+      <input type="hidden" name="id" value={score.id} />
+
+      <!-- Section 1: Informasi Dasar -->
+      <div class="space-y-4">
+        <div class="pb-3 border-b border-ink flex items-center gap-2">
+          <FileMusic class="w-5 h-5 text-primary stroke-[2]" />
+          <h2 class="text-body font-bold font-serif-liturgical text-base-content">
+            1. Informasi & Metadata Liturgis
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Judul Partitur -->
+          <div class="md:col-span-2 space-y-1.5">
+            <label for="title" class="text-caption font-semibold text-base-content block">Judul Partitur Lagu *</label>
+            <input
+              type="text"
+              id="title"
+              name="title"
+              required
+              value={score.title}
+              class="input input-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+
+          <!-- Slug URL -->
+          <div class="md:col-span-2 space-y-1.5">
+            <label for="slug" class="text-caption font-semibold text-base-content block">Slug URL *</label>
+            <div class="flex items-center gap-2">
+              <span class="text-caption text-base-content/60 font-mono">/partitur/</span>
+              <input
+                type="text"
+                id="slug"
+                name="slug"
+                required
+                value={score.slug}
+                class="input input-bordered flex-1 font-mono text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+              />
+            </div>
+          </div>
+
+          <!-- Komposer -->
+          <div class="space-y-1.5">
+            <label for="composer" class="text-caption font-semibold text-base-content block">Komposer / Pencipta *</label>
+            <input
+              type="text"
+              id="composer"
+              name="composer"
+              required
+              value={score.composer}
+              class="input input-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+
+          <!-- Pengaransemen -->
+          <div class="space-y-1.5">
+            <label for="arranger" class="text-caption font-semibold text-base-content block">Pengaransemen (Opsional)</label>
+            <input
+              type="text"
+              id="arranger"
+              name="arranger"
+              value={score.arranger || ''}
+              class="input input-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+
+          <!-- Masa Liturgi -->
+          <div class="space-y-1.5">
+            <label for="liturgicalSeason" class="text-caption font-semibold text-base-content block">Masa Liturgi *</label>
+            <select
+              id="liturgicalSeason"
+              name="liturgicalSeason"
+              required
+              class="select select-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            >
+              <option value="adven" selected={score.liturgicalSeason === 'adven'}>Adven</option>
+              <option value="natal" selected={score.liturgicalSeason === 'natal'}>Natal</option>
+              <option value="prapaskah" selected={score.liturgicalSeason === 'prapaskah'}>Prapaskah</option>
+              <option value="pekan_suci" selected={score.liturgicalSeason === 'pekan_suci'}>Pekan Suci</option>
+              <option value="paskah" selected={score.liturgicalSeason === 'paskah'}>Paskah</option>
+              <option value="biasa" selected={score.liturgicalSeason === 'biasa'}>Masa Biasa</option>
+            </select>
+          </div>
+
+          <!-- Kategori Lagu -->
+          <div class="space-y-1.5">
+            <label for="songCategory" class="text-caption font-semibold text-base-content block">Kategori Lagu Liturgi *</label>
+            <select
+              id="songCategory"
+              name="songCategory"
+              required
+              class="select select-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            >
+              <option value="pembuka" selected={score.songCategory === 'pembuka'}>Nyanyian Pembuka</option>
+              <option value="mazmur" selected={score.songCategory === 'mazmur'}>Mazmur Tanggapan</option>
+              <option value="bait_pengantar" selected={score.songCategory === 'bait_pengantar'}>Bait Pengantar Injil / Alleluia</option>
+              <option value="persembahan" selected={score.songCategory === 'persembahan'}>Persiapan Persembahan</option>
+              <option value="kudus" selected={score.songCategory === 'kudus'}>Kudus (Sanctus)</option>
+              <option value="bapa_kami" selected={score.songCategory === 'bapa_kami'}>Bapa Kami</option>
+              <option value="anak_domba" selected={score.songCategory === 'anak_domba'}>Anak Domba Allah (Agnus Dei)</option>
+              <option value="komuni" selected={score.songCategory === 'komuni'}>Nyanyian Komuni</option>
+              <option value="penutup" selected={score.songCategory === 'penutup'}>Nyanyian Penutup / Pengutusan</option>
+              <option value="madah" selected={score.songCategory === 'madah'}>Madah / Antifon Pujian</option>
+            </select>
+          </div>
+
+          <!-- Format Notasi -->
+          <div class="space-y-1.5">
+            <label for="notationFormat" class="text-caption font-semibold text-base-content block">Format Notasi *</label>
+            <select
+              id="notationFormat"
+              name="notationFormat"
+              required
+              class="select select-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            >
+              <option value="not_angka" selected={score.notationFormat === 'not_angka'}>Not Angka (SATB / Koor)</option>
+              <option value="not_balok" selected={score.notationFormat === 'not_balok'}>Not Balok (SATB / Partitur Induk)</option>
+              <option value="satb" selected={score.notationFormat === 'satb'}>Dwi-Notasi (Balok & Angka)</option>
+              <option value="unisono" selected={score.notationFormat === 'unisono'}>Unisono (Melodi Pokok Umat)</option>
+            </select>
+          </div>
+
+          <!-- Kunci Nada & Jumlah Halaman -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1.5">
+              <label for="keySignature" class="text-caption font-semibold text-base-content block">Kunci Nada *</label>
+              <input
+                type="text"
+                id="keySignature"
+                name="keySignature"
+                required
+                value={score.keySignature}
+                class="input input-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <label for="pageCount" class="text-caption font-semibold text-base-content block">Jumlah Hlm *</label>
+              <input
+                type="number"
+                id="pageCount"
+                name="pageCount"
+                required
+                min="1"
+                value={score.pageCount}
+                class="input input-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+              />
+            </div>
+          </div>
+
+          <!-- Deskripsi -->
+          <div class="md:col-span-2 space-y-1.5">
+            <label for="description" class="text-caption font-semibold text-base-content block">Deskripsi & Panduan Pembawaan</label>
+            <textarea
+              id="description"
+              name="description"
+              rows="3"
+              class="textarea textarea-bordered w-full text-caption rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            >{score.description || ''}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Penetapan Harga -->
+      <div class="space-y-4">
+        <div class="pb-3 border-b border-ink flex items-center gap-2">
+          <DollarSign class="w-5 h-5 text-primary stroke-[2]" />
+          <h2 class="text-body font-bold font-serif-liturgical text-base-content">
+            2. Harga & Skema Akses
+          </h2>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex items-center gap-6">
+            <label class="flex items-center gap-2 cursor-pointer min-h-[44px]">
+              <input type="radio" name="pricingType" value="free" class="radio radio-primary" checked={score.isFree} />
+              <span class="text-caption font-medium text-base-content">Gratis (Melodi Pokok / Pelayanan)</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer min-h-[44px]">
+              <input type="radio" name="pricingType" value="paid" class="radio radio-primary" checked={!score.isFree} />
+              <span class="text-caption font-medium text-base-content">Berbayar via QRIS</span>
+            </label>
+          </div>
+
+          <div id="price-input-container" class:list={['space-y-1.5', score.isFree && 'opacity-40 pointer-events-none']}>
+            <label for="price" class="text-caption font-semibold text-base-content block">Nominal Harga (Rupiah) *</label>
+            <div class="relative w-48">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-caption text-base-content/60 font-medium">Rp</span>
+              <input
+                type="number"
+                id="price"
+                name="price"
+                step="500"
+                min="0"
+                value={score.price}
+                class="input input-bordered w-full pl-9 text-caption font-semibold font-tabular min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Berkas R2 & Pratinjau -->
+      <div class="space-y-4">
+        <div class="pb-3 border-b border-ink flex items-center gap-2">
+          <Layers class="w-5 h-5 text-primary stroke-[2]" />
+          <h2 class="text-body font-bold font-serif-liturgical text-base-content">
+            3. Berkas Master & Pratinjau R2
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Master PDF -->
+          <div class="md:col-span-2 space-y-1.5">
+            <label for="masterPdfPath" class="text-caption font-semibold text-base-content block">
+              Path Berkas Master PDF (R2 Privat) *
+            </label>
+            <input
+              type="text"
+              id="masterPdfPath"
+              name="masterPdfPath"
+              required
+              value={score.masterPdfPath}
+              class="input input-bordered w-full font-mono text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+
+          <!-- Cover Image Halaman 1 Jernih -->
+          <div class="space-y-1.5">
+            <label for="coverImagePath" class="text-caption font-semibold text-base-content block">
+              Path Sampul / Halaman 1 Jernih (R2 Publik) *
+            </label>
+            <input
+              type="text"
+              id="coverImagePath"
+              name="coverImagePath"
+              value={score.coverImagePath || ''}
+              class="input input-bordered w-full font-mono text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+
+          <!-- Preview Locked Halaman 2+ Ter-blur -->
+          <div class="space-y-1.5">
+            <label for="previewLockedImagePath" class="text-caption font-semibold text-base-content block">
+              Path Halaman Terkunci Ter-blur (R2 Publik)
+            </label>
+            <input
+              type="text"
+              id="previewLockedImagePath"
+              name="previewLockedImagePath"
+              value={score.previewLockedImagePath || ''}
+              class="input input-bordered w-full font-mono text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: Hak Cipta & Lisensi -->
+      <div class="space-y-4">
+        <div class="pb-3 border-b border-ink flex items-center gap-2">
+          <ShieldCheck class="w-5 h-5 text-primary stroke-[2]" />
+          <h2 class="text-body font-bold font-serif-liturgical text-base-content">
+            4. Pemberitahuan Hak Cipta & Lisensi
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label for="copyrightNotice" class="text-caption font-semibold text-base-content block">Pernyataan Hak Cipta *</label>
+            <input
+              type="text"
+              id="copyrightNotice"
+              name="copyrightNotice"
+              required
+              value={score.copyrightNotice}
+              class="input input-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="licenseTerms" class="text-caption font-semibold text-base-content block">Ketentuan Lisensi *</label>
+            <input
+              type="text"
+              id="licenseTerms"
+              name="licenseTerms"
+              required
+              value={score.licenseTerms}
+              class="input input-bordered w-full text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 5: Status Publikasi -->
+      <div class="space-y-4 pt-4 border-t border-ink">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-base-200/60 rounded-[var(--radius-box)] border border-ink">
+          <div class="space-y-1">
+            <label for="status" class="text-caption font-bold text-base-content block">Status Partitur</label>
+            <select
+              id="status"
+              name="status"
+              class="select select-bordered text-caption min-h-[44px] rounded-[var(--radius-field)] bg-base-100 font-semibold border-ink focus:border-primary"
+            >
+              <option value="draft" selected={score.status === 'draft'}>Draf (Internal)</option>
+              <option value="published" selected={score.status === 'published'}>Terbit (Katalog Publik)</option>
+              <option value="archived" selected={score.status === 'archived'}>Diarsipkan (Soft Delete)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <a
+              href="/admin/partitur"
+              class="btn btn-ghost btn-sm min-h-[44px] px-4 text-caption rounded-[var(--radius-field)]"
+            >
+              Batal
+            </a>
+            <button
+              type="submit"
+              id="btn-save-score"
+              class="btn btn-primary btn-sm min-h-[44px] px-6 text-caption font-semibold rounded-[var(--radius-field)] inline-flex items-center gap-2"
+            >
+              <Save class="w-4 h-4 stroke-[2]" />
+              <span>Simpan Perubahan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('score-form') as HTMLFormElement | null;
+    const pricingRadios = document.querySelectorAll('input[name="pricingType"]');
+    const priceContainer = document.getElementById('price-input-container');
+    const priceInput = document.getElementById('price') as HTMLInputElement | null;
+    const feedbackBox = document.getElementById('form-feedback');
+    const btnSave = document.getElementById('btn-save-score') as HTMLButtonElement | null;
+
+    pricingRadios.forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        const val = (e.target as HTMLInputElement).value;
+        if (val === 'free') {
+          if (priceContainer) priceContainer.classList.add('opacity-40', 'pointer-events-none');
+          if (priceInput) priceInput.value = '0';
+        } else {
+          if (priceContainer) priceContainer.classList.remove('opacity-40', 'pointer-events-none');
+          if (priceInput && priceInput.value === '0') priceInput.value = '25000';
+        }
+      });
+    });
+
+    function showFeedback(message: string, isError = false) {
+      if (!feedbackBox) return;
+      feedbackBox.classList.remove('hidden', 'bg-success/10', 'text-success', 'border-success/30', 'bg-error/10', 'text-error', 'border-error/30');
+      if (isError) {
+        feedbackBox.classList.add('bg-error/10', 'text-error', 'border-error/30');
+      } else {
+        feedbackBox.classList.add('bg-success/10', 'text-success', 'border-success/30');
+      }
+      feedbackBox.textContent = message;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form || !btnSave) return;
+
+      btnSave.disabled = true;
+      btnSave.textContent = 'Menyimpan...';
+
+      const formData = new FormData(form);
+      const isFree = formData.get('pricingType') === 'free';
+      const price = isFree ? 0 : Number(formData.get('price')) || 0;
+
+      const payload = {
+        id: Number(formData.get('id')),
+        title: String(formData.get('title') || ''),
+        slug: String(formData.get('slug') || ''),
+        composer: String(formData.get('composer') || ''),
+        arranger: String(formData.get('arranger') || ''),
+        liturgicalSeason: String(formData.get('liturgicalSeason') || ''),
+        songCategory: String(formData.get('songCategory') || ''),
+        notationFormat: String(formData.get('notationFormat') || ''),
+        keySignature: String(formData.get('keySignature') || ''),
+        pageCount: Number(formData.get('pageCount')) || 1,
+        description: String(formData.get('description') || ''),
+        price,
+        isFree,
+        status: String(formData.get('status') || 'draft'),
+        masterPdfPath: String(formData.get('masterPdfPath') || ''),
+        coverImagePath: String(formData.get('coverImagePath') || ''),
+        previewLockedImagePath: String(formData.get('previewLockedImagePath') || ''),
+        copyrightNotice: String(formData.get('copyrightNotice') || ''),
+        licenseTerms: String(formData.get('licenseTerms') || ''),
+      };
+
+      try {
+        const res = await fetch('/api/admin/scores', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        const data = (await res.json()) as { success?: boolean; message?: string; error?: string };
+        if (!res.ok || !data.success) {
+          showFeedback(data.error || 'Gagal memperbarui partitur.', true);
+          btnSave.disabled = false;
+          btnSave.textContent = 'Simpan Perubahan';
+        } else {
+          showFeedback('Perubahan berhasil disimpan!');
+          setTimeout(() => {
+            window.location.href = '/admin/partitur';
+          }, 1200);
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Terjadi kesalahan jaringan.';
+        showFeedback(msg, true);
+        btnSave.disabled = false;
+        btnSave.textContent = 'Simpan Perubahan';
+      }
+    });
+  </script>
+</AdminLayout>

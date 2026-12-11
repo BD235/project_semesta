@@ -1,0 +1,77 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumb from "../modules/shared/ui/Breadcrumb.astro";
+import { RefreshCw } from "lucide-astro";
+
+export const prerender = false;
+
+const breadcrumbItems = [
+  { label: "Beranda", href: "/" },
+  { label: "500 Kendala Sistem" },
+];
+---
+
+<BaseLayout
+  title="Terjadi Kendala Sistem (500) | Partiatur"
+  description="Terjadi kendala sementara pada sistem Partiatur. Silakan muat ulang halaman."
+  noIndex={true}
+>
+  <div class="max-w-xl mx-auto space-y-6 py-8 sm:py-16 pb-20">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <div
+      class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-8 sm:p-12 text-center space-y-5 shadow-sm"
+    >
+      <div
+        class="w-16 h-16 rounded-[var(--radius-box)] bg-error/15 text-error font-serif-liturgical font-bold text-2xl flex items-center justify-center mx-auto border border-ink font-tabular"
+      >
+        500
+      </div>
+
+      <div class="space-y-2">
+        <h1
+          class="font-serif-liturgical text-h2 font-bold text-base-content leading-tight"
+        >
+          Terjadi Kendala Sistem Sementara
+        </h1>
+        <p
+          class="text-caption text-base-content/75 max-w-sm mx-auto leading-relaxed font-sans"
+        >
+          Mohon maaf, sistem sedang memproses pembaruan atau mengalami gangguan
+          sesaat. Data transaksi Anda tetap aman.
+        </p>
+      </div>
+
+      <div
+        class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3"
+      >
+        <button
+          type="button"
+          data-reload
+          class="btn btn-primary min-h-[44px] px-6 rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center gap-2 w-full sm:w-auto"
+        >
+          <RefreshCw class="w-4 h-4 stroke-[1.75]" />
+          <span>Muat Ulang Halaman</span>
+        </button>
+        <a
+          href="/"
+          class="btn btn-outline border-ink min-h-[44px] px-5 rounded-[var(--radius-field)] text-caption font-semibold hover:bg-base-200 w-full sm:w-auto"
+        >
+          Kembali ke Beranda
+        </a>
+      </div>
+
+      <div class="border-t border-ink pt-5 text-caption text-base-content/65">
+        Jika kendala berlanjut, hubungi admin melalui WhatsApp di{" "}
+        <a
+          href="https://wa.me/6281234567890"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-primary hover:underline font-semibold"
+        >
+          0812-3456-7890
+        </a>.
+      </div>
+    </div>
+  </div>
+</BaseLayout>

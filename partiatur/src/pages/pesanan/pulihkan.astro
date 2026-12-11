@@ -1,0 +1,268 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import Alert from '../../modules/shared/ui/Alert.astro';
+import { getDb } from '../../modules/shared/db/client';
+import { orders, emailOutbox } from '../../modules/shared/db/schema';
+import { eq, sql, and } from 'drizzle-orm';
+import { verifyTurnstileToken } from '../../modules/auth/turnstile';
+import { reissueEntitlement } from '../../modules/orders/fulfillment.service';
+import { env } from 'cloudflare:workers';
+import {
+  RotateCcw,
+  Check,
+  ShieldCheck,
+  MessageCircle,
+  ArrowRight,
+  Search,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const siteKey = env?.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+const codeParam = (Astro.url.searchParams.get('code') || '').trim();
+
+let isSubmitted = false;
+let errorMessage: string | null = null;
+let genericSuccessMessage: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  try {
+    const formData = await Astro.request.formData();
+    const orderCode = String(formData.get('orderCode') || '').trim().toUpperCase();
+    const customerEmail = String(formData.get('email') || '').trim().toLowerCase();
+    const turnstileToken = String(formData.get('cf-turnstile-response') || '').trim();
+
+    if (!orderCode || !customerEmail) {
+      errorMessage = 'Kode pesanan dan alamat email wajib diisi.';
+    } else {
+      const clientIp = Astro.request.headers.get('cf-connecting-ip') || '127.0.0.1';
+      const secretKey = env?.TURNSTILE_SECRET_KEY;
+      if (!secretKey) {
+        errorMessage = 'TURNSTILE secret not configured.';
+      } else {
+        const turnstileResult = await verifyTurnstileToken(turnstileToken, secretKey, clientIp);
+        if (!turnstileResult.success) {
+          errorMessage = 'Verifikasi keamanan Turnstile gagal. Silakan muat ulang dan coba lagi.';
+        }
+      }
+
+      if (!errorMessage && env?.DB) {
+        const db = getDb(env.DB);
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+        // Rate Limiting: Maksimal 3 permintaan per jam per email (US-05.4)
+        const recentRequests = await db
+          .select({ count: sql<number>`count(*)` })
+          .from(emailOutbox)
+          .where(
+            and(
+              eq(emailOutbox.recipientEmail, customerEmail),
+              sql`${emailOutbox.createdAt} > ${oneHourAgo}`
+            )
+          );
+
+        const requestCount = recentRequests[0]?.count || 0;
+        if (requestCount >= 3) {
+          errorMessage = 'Batas permintaan pemulihan tercapai (maksimal 3 kali per jam). Silakan coba lagi nanti atau hubungi bantuan kami.';
+        } else {
+          const orderRows = await db
+            .select()
+            .from(orders)
+            .where(eq(orders.orderCode, orderCode))
+            .limit(1);
+
+          const order = orderRows[0];
+
+          if (order && order.customerEmail.toLowerCase() === customerEmail && order.paymentStatus === 'paid') {
+            await reissueEntitlement({
+              d1: env.DB,
+              env,
+              order,
+              fallbackOrigin: Astro.url.origin,
+            });
+          }
+
+          isSubmitted = true;
+          genericSuccessMessage =
+            'Jika kode pesanan dan alamat email sesuai dengan catatan transaksi, tautan unduhan baru telah dikirimkan ke kotak masuk email Anda. Silakan periksa folder Utama maupun Spam dalam beberapa menit.';
+        }
+      }
+    }
+  } catch (err: unknown) {
+    console.error('Galat saat memproses pemulihan tautan:', err);
+    errorMessage = 'Terjadi kesalahan sistem saat memproses pemulihan tautan.';
+  }
+}
+
+const whatsappNumber = env?.WHATSAPP_SUPPORT_NUMBER || '6281234567890';
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Pesanan', href: '/pesanan/pulihkan' },
+  { label: 'Kirim Ulang Tautan' },
+];
+---
+
+<BaseLayout
+  title="Pulihkan Tautan Unduh | Partiatur"
+  description="Kirim ulang tautan pengunduhan berkas master partitur ke alamat email pembeli."
+  noIndex={true}
+>
+  <div class="max-w-2xl mx-auto space-y-6 pb-16 font-editorial-mono">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <!-- Banner Atas Berlatar Kuning Mustard (Sesuai Layar "Saved" Gambar 5 Tengah) -->
+    <div class="bg-banner border border-ink p-4 sm:p-5 space-y-3">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span class="px-3.5 py-1 bg-primary text-primary-content border border-ink text-caption font-bold">
+          Pulihkan Unduhan
+        </span>
+        <a href="/katalog" class="px-3.5 py-1 bg-base-100 text-base-content border border-ink text-caption font-semibold hover:bg-base-200">
+          Katalog Partitur
+        </a>
+        <a href="/jasa-tulis" class="px-3.5 py-1 bg-base-100 text-base-content border border-ink text-caption font-semibold hover:bg-base-200">
+          Jasa Notasi
+        </a>
+      </div>
+
+      <div class="bg-base-100 border border-ink px-3.5 py-2.5 flex items-center gap-2.5 text-caption">
+        <Search class="w-4 h-4 stroke-[2] text-base-content shrink-0" />
+        <span class="font-semibold text-base-content">
+          Masukkan kode transaksi QRIS (LN-...) untuk menerbitkan tautan unduh baru
+        </span>
+      </div>
+    </div>
+
+    <div class="bg-base-100 border border-ink p-6 sm:p-8 space-y-6">
+      <!-- Title & Icon -->
+      <div class="flex items-start gap-4 border-b border-ink pb-5">
+        <div class="w-11 h-11 bg-primary border border-ink text-primary-content flex items-center justify-center shrink-0">
+          <RotateCcw class="w-5 h-5 stroke-[2]" />
+        </div>
+        <div class="space-y-1">
+          <h1 class="font-editorial-mono text-h2 font-bold text-base-content">
+            Kirim Ulang Tautan Unduh
+          </h1>
+          <p class="text-caption text-base-content/80 leading-relaxed">
+            Kehilangan berkas atau belum menerima email transaksi? Masukkan kode pesanan dan email pembelian Anda.
+          </p>
+        </div>
+      </div>
+
+      {errorMessage && (
+        <Alert variant="error" title="Gagal Memproses">
+          {errorMessage}
+        </Alert>
+      )}
+
+      {isSubmitted && genericSuccessMessage ? (
+        <div class="space-y-6">
+          <div class="p-5 bg-base-200 border border-ink text-caption text-base-content leading-relaxed space-y-2">
+            <div class="font-bold text-body text-base-content flex items-center gap-2">
+              <Check class="w-5 h-5 stroke-[2.5] text-success" />
+              <span>Permintaan Berhasil Diproses</span>
+            </div>
+            <p>{genericSuccessMessage}</p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center gap-3">
+            <a href="/katalog" class="btn btn-primary min-h-[44px] px-6 border border-ink text-caption font-bold w-full sm:w-auto">
+              Kembali ke Katalog
+            </a>
+            <a
+              href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Halo Admin Partiatur, saya membutuhkan bantuan terkait pemulihan unduhan partitur.')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-outline border border-ink min-h-[44px] px-5 text-caption font-bold w-full sm:w-auto inline-flex items-center justify-center gap-2"
+            >
+              <MessageCircle class="w-4 h-4 stroke-[2]" />
+              <span>Bantuan WhatsApp</span>
+            </a>
+          </div>
+        </div>
+      ) : (
+        <form method="POST" class="space-y-4">
+          <!-- Kode Pesanan -->
+          <div class="space-y-1">
+            <label class="text-caption font-bold text-base-content block" for="orderCode">
+              Kode Pesanan (Contoh: LN-261008-ABCD) *
+            </label>
+            <input
+              type="text"
+              id="orderCode"
+              name="orderCode"
+              required
+              value={codeParam}
+              placeholder="LN-AAMMDD-XXXX"
+              class="input w-full text-caption font-editorial-mono uppercase bg-base-100 border border-ink focus:outline-hidden min-h-[44px]"
+            />
+          </div>
+
+          <!-- Email Pembelian -->
+          <div class="space-y-1">
+            <label class="text-caption font-bold text-base-content block" for="email">
+              Alamat Email Pembelian *
+            </label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              placeholder="nama@email.com"
+              class="input w-full text-caption bg-base-100 border border-ink focus:outline-hidden min-h-[44px]"
+            />
+            <p class="text-caption text-base-content/70">
+              Gunakan alamat email yang sama dengan yang diisi saat checkout QRIS.
+            </p>
+          </div>
+
+          <!-- Cloudflare Turnstile -->
+          <div class="pt-1">
+            <div
+              class="cf-turnstile"
+              data-sitekey={siteKey}
+              data-theme="light"
+              data-size="flexible"
+            ></div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="pt-2">
+            <button
+              type="submit"
+              class="btn btn-primary w-full min-h-[46px] border border-ink text-caption font-bold inline-flex items-center justify-center gap-2"
+            >
+              <span>Kirimkan Tautan Unduh Baru</span>
+              <ArrowRight class="w-4 h-4 stroke-[2]" />
+            </button>
+          </div>
+
+          <!-- Catatan Keamanan -->
+          <div class="text-caption text-base-content/75 space-y-1 pt-2 border-t border-ink">
+            <p class="flex items-center gap-1.5 font-semibold">
+              <ShieldCheck class="w-4 h-4 stroke-[2] text-success" />
+              <span>Dilindungi enkripsi token privat dan Cloudflare Turnstile.</span>
+            </p>
+            <p>Batas pengajuan maksimal 3 kali per jam untuk menjaga keamanan sistem.</p>
+          </div>
+        </form>
+      )}
+
+      <!-- Footer Help Link -->
+      <div class="border-t border-ink pt-4 text-caption text-base-content/80">
+        Lupa kode pesanan Anda?{' '}
+        <a
+          href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Halo Admin Partiatur, saya lupa kode pesanan saya dan butuh bantuan.')}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-base-content underline hover:text-primary-ink font-bold"
+        >
+          Hubungi admin melalui WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</BaseLayout>

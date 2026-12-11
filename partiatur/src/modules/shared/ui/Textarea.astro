@@ -1,0 +1,24 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'textarea'> {
+  error?: boolean;
+}
+
+const {
+  error = false,
+  class: className,
+  rows = 4,
+  ...rest
+} = Astro.props;
+---
+
+<textarea
+  rows={rows}
+  class:list={[
+    'textarea w-full rounded-[var(--radius-field)] border border-ink bg-base-100 text-base-content text-caption focus:border-primary focus:outline-hidden p-3 font-sans',
+    error && 'textarea-error border-error',
+    className,
+  ]}
+  {...rest}
+><slot /></textarea>

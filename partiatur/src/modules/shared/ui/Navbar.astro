@@ -1,0 +1,480 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import {
+  Music,
+  Search,
+  ArrowLeft,
+  Bell,
+  ChevronDown,
+  User,
+  Download,
+  FileEdit,
+  BookOpen,
+  Settings,
+  ShieldCheck,
+  CheckCircle2,
+  Sparkles,
+  LogOut,
+  LogIn,
+  X,
+} from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'header'> {
+  isAdmin?: boolean;
+  searchQuery?: string;
+}
+
+const {
+  isAdmin = false,
+  searchQuery = '',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+const isHome = currentPath === '/';
+const urlSearch = Astro.url.searchParams.get('q') || searchQuery;
+---
+
+<header
+  class:list={[
+    'sticky top-0 z-30 bg-base-100 border-b border-ink transition-colors',
+    className,
+  ]}
+  {...rest}
+>
+  {/* 1. TAMPILAN TABLET & DESKTOP (md+):
+         Zona Kiri/Tengah (Mustard Search Bar) + Zona Kanan (Akun + Notifikasi)
+         Lebar Zona Kanan (md:w-[320px] lg:w-[350px] xl:w-[380px]) dan border-l border-ink
+         DISEJAJARKAN 100% dengan panel pop-up partitur (#desktop-right-column) di bawahnya! */}
+  <div class="hidden md:flex items-stretch h-16 w-full">
+    {/* Zona Kiri/Tengah: Bilah Pencarian Berlatar Kuning Mustard (#F3D53B) */}
+    <div class="flex-1 bg-banner px-6 flex items-center min-w-0">
+      <form action="/katalog" method="GET" class="w-full max-w-md">
+        <label class="bg-base-100 border border-ink h-10 px-3.5 flex items-center gap-2.5 focus-within:ring-1 focus-within:ring-neutral">
+          <Search class="w-4 h-4 stroke-[2] text-base-content shrink-0" />
+          <input
+            type="search"
+            name="q"
+            value={urlSearch}
+            placeholder="Judul lagu, komposer, atau masa liturgi..."
+            aria-label="Cari partitur lagu, komposer, atau masa liturgi"
+            class="w-full bg-transparent text-caption font-editorial-mono text-base-content placeholder:text-base-content/60 focus:outline-hidden"
+          />
+        </label>
+      </form>
+    </div>
+
+    {/* Zona Kanan (Akun + Notifikasi): Garis pembatas kiri (border-l border-ink) sejajar lurus
+        dengan garis kiri pop-up bukaan partitur (#desktop-right-column) */}
+    <div class="md:w-[320px] lg:w-[350px] xl:w-[380px] shrink-0 border-l border-ink bg-base-100 flex items-stretch">
+      {/* Sub-Sel 1: Komponen Akun Pengguna (Sesuai Referensi Aplikasi Pertama) */}
+      <div class="flex-1 px-4 bg-base-100 flex items-center min-w-0">
+        {/* A. TAMPILAN SAAT BELUM MASUK (Tidak ada menu tambahan / dropdown) */}
+        <button
+          type="button"
+          id="navbar-account-guest"
+          data-modal-open="user-login-modal"
+          class="flex items-center justify-between gap-3 w-full text-left py-1 cursor-pointer group"
+          aria-label="Masuk akun pengguna"
+          title="Klik untuk masuk akun"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 bg-secondary border border-ink flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-primary-content transition-colors">
+              <User class="w-5 h-5 stroke-[1.75]" />
+            </div>
+            <div class="min-w-0 text-left">
+              <div class="font-editorial-mono font-bold text-caption text-base-content truncate leading-tight">
+                Tamu Liturgi
+              </div>
+              <div class="font-editorial-mono text-badge text-primary-ink font-semibold truncate leading-tight group-hover:underline">
+                Masuk Akun
+              </div>
+            </div>
+          </div>
+        </button>
+
+        {/* B. TAMPILAN SAAT SUDAH MASUK (Muncul menu tambahan saat diklik, sesuai Gambar 1 & 2) */}
+        <details id="navbar-account-user" class="dropdown dropdown-end w-full hidden">
+          <summary
+            class="flex items-center justify-between gap-3 w-full list-none cursor-pointer select-none py-1"
+            aria-label="Menu akun pengguna"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 bg-primary text-primary-content border border-ink flex items-center justify-center shrink-0">
+                <User class="w-5 h-5 stroke-[1.75]" />
+              </div>
+              <div class="min-w-0 text-left">
+                <div
+                  id="navbar-user-name"
+                  class="font-editorial-mono font-bold text-caption text-base-content truncate leading-tight"
+                >
+                  Dirigen & Organis
+                </div>
+                <div
+                  id="navbar-user-role"
+                  class="font-editorial-mono text-badge text-base-content/70 truncate leading-tight"
+                >
+                  Pencari Partitur
+                </div>
+              </div>
+            </div>
+            <ChevronDown class="w-4 h-4 stroke-[2] text-base-content shrink-0" />
+          </summary>
+
+          <ul class="dropdown-content menu bg-base-100 border border-ink w-64 p-0 mt-3 z-50 divide-y divide-ink font-editorial-mono text-caption shadow-md">
+            <li class="px-3.5 py-2.5 bg-secondary text-base-content">
+              <div class="flex flex-col gap-0.5 pointer-events-none">
+                <span id="navbar-menu-user-name" class="font-bold text-caption">Dirigen & Organis</span>
+                <span id="navbar-menu-user-email" class="text-badge text-base-content/75 truncate">
+                  Akun Pelayan Liturgi Aktif
+                </span>
+              </div>
+            </li>
+            <li>
+              <a href="/pesanan/pulihkan" class="px-3.5 py-2.5 hover:bg-base-200 flex items-center gap-2.5">
+                <Download class="w-4 h-4 stroke-[1.75]" />
+                <span>Unduhan & Pesanan Saya</span>
+              </a>
+            </li>
+            <li>
+              <a href="/jasa-tulis" class="px-3.5 py-2.5 hover:bg-base-200 flex items-center gap-2.5">
+                <FileEdit class="w-4 h-4 stroke-[1.75]" />
+                <span>Permohonan Jasa Notasi</span>
+              </a>
+            </li>
+            <li>
+              <a href="/blog" class="px-3.5 py-2.5 hover:bg-base-200 flex items-center gap-2.5">
+                <BookOpen class="w-4 h-4 stroke-[1.75]" />
+                <span>Blog & Edukasi Liturgi</span>
+              </a>
+            </li>
+            <li>
+              <button
+                type="button"
+                data-settings-toggle
+                class="px-3.5 py-2.5 hover:bg-base-200 flex items-center gap-2.5 w-full text-left cursor-pointer"
+              >
+                <Settings class="w-4 h-4 stroke-[1.75]" />
+                <span>Pengaturan & Tema</span>
+              </button>
+            </li>
+            <li>
+              <a
+                href="/admin"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3.5 py-2.5 hover:bg-base-200 flex items-center gap-2.5 font-semibold"
+              >
+                <ShieldCheck class="w-4 h-4 stroke-[1.75]" />
+                <span>Panel Admin (Tab Baru)</span>
+              </a>
+            </li>
+            <li>
+              <button
+                type="button"
+                data-user-logout
+                class="px-3.5 py-2.5 bg-base-200/70 hover:bg-base-200 text-error flex items-center gap-2.5 w-full text-left font-bold cursor-pointer"
+              >
+                <LogOut class="w-4 h-4 stroke-[1.75]" />
+                <span>Keluar Akun</span>
+              </button>
+            </li>
+          </ul>
+        </details>
+      </div>
+
+      {/* Sub-Sel 2: Ikon Notifikasi Pengguna (Hanya ada notifikasi masuk jika user sudah masuk) */}
+      <div class="w-16 border-l border-ink bg-base-100 flex items-center justify-center shrink-0">
+        <details class="dropdown dropdown-end">
+          <summary
+            class="w-16 h-16 flex items-center justify-center hover:bg-base-200 transition-colors list-none cursor-pointer relative"
+            aria-label="Notifikasi pengguna"
+            title="Notifikasi"
+          >
+            <Bell class="w-5 h-5 stroke-[1.75] text-base-content" />
+            {/* Titik notifikasi masuk HANYA muncul jika user sudah masuk */}
+            <span
+              id="notif-unread-dot"
+              class="hidden w-2 h-2 bg-primary border border-ink absolute top-4 right-5"
+              aria-hidden="true"
+            />
+          </summary>
+
+          <div class="dropdown-content bg-base-100 border border-ink w-80 mt-0 z-50 font-editorial-mono text-caption shadow-md">
+            <div class="px-4 py-2.5 bg-banner border-b border-ink flex items-center justify-between">
+              <span class="font-bold text-base-content">Notifikasi Pengguna</span>
+              <span
+                id="notif-badge-count"
+                class="px-1.5 py-0.5 bg-base-100 border border-ink text-badge font-bold"
+              >
+                0 Baru
+              </span>
+            </div>
+
+            {/* State Belum Masuk: Tidak ada notifikasi masuk */}
+            <div id="notif-guest-view" class="p-4 space-y-3 text-center">
+              <p class="text-caption text-base-content/80 leading-relaxed">
+                Belum ada notifikasi masuk. Silakan masuk akun untuk menerima pemberitahuan pesanan & unduhan partitur Anda.
+              </p>
+              <button
+                type="button"
+                data-modal-open="user-login-modal"
+                class="btn btn-primary btn-sm w-full min-h-[38px] border border-ink font-editorial-mono text-caption font-bold inline-flex items-center justify-center gap-1.5"
+              >
+                <LogIn class="w-4 h-4 stroke-[2]" />
+                <span>Masuk Akun</span>
+              </button>
+            </div>
+
+            {/* State Sudah Masuk: Menampilkan daftar notifikasi masuk berdasarkan user dari Database */}
+            <div id="notif-user-view" class="hidden divide-y divide-ink max-h-80 overflow-y-auto">
+              <a href="/katalog" class="p-3.5 hover:bg-base-200 flex items-start gap-3 transition-colors">
+                <div class="w-7 h-7 bg-secondary border border-ink flex items-center justify-center shrink-0 mt-0.5">
+                  <Sparkles class="w-3.5 h-3.5 stroke-[2]" />
+                </div>
+                <div class="space-y-0.5">
+                  <div id="notif-welcome-title" class="font-bold text-base-content">
+                    Selamat Datang di Partiatur
+                  </div>
+                  <p class="text-badge text-base-content/75 leading-relaxed">
+                    Klik partitur mana pun di kiri untuk membuka pratinjau langsung di panel sebelah kanan.
+                  </p>
+                </div>
+              </a>
+              <a href="/pesanan/pulihkan" class="p-3.5 hover:bg-base-200 flex items-start gap-3 transition-colors">
+                <div class="w-7 h-7 bg-primary text-primary-content border border-ink flex items-center justify-center shrink-0 mt-0.5">
+                  <CheckCircle2 class="w-3.5 h-3.5 stroke-[2]" />
+                </div>
+                <div class="space-y-0.5">
+                  <div class="font-bold text-base-content">Riwayat Transaksi & PDF Aktif</div>
+                  <p class="text-badge text-base-content/75 leading-relaxed">
+                    Seluruh pembelian QRIS & unduhan PDF tercatat pada akun email Anda.
+                  </p>
+                </div>
+              </a>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  {/* 2. TAMPILAN MOBILE (< md): 3-Sel Editorial Top Bar (Sesuai Referensi Gambar 4 & 5) */}
+  <div class="flex md:hidden items-stretch h-14 w-full bg-base-100">
+    {/* Sel Kiri: Tombol Kembali atau Logo */}
+    {isHome ? (
+      <a
+        href="/"
+        class="w-14 border-r border-ink flex items-center justify-center shrink-0 bg-base-100 hover:bg-base-200"
+        aria-label="Beranda Partiatur"
+      >
+        <div class="w-8 h-8 bg-primary border border-ink flex items-center justify-center">
+          <Music class="w-4 h-4 stroke-[2] text-primary-content" />
+        </div>
+      </a>
+    ) : (
+      <a
+        href={currentPath.startsWith('/partitur/') ? '/katalog' : '/'}
+        class="w-14 border-r border-ink flex items-center justify-center shrink-0 bg-base-100 hover:bg-base-200"
+        aria-label="Kembali"
+      >
+        <ArrowLeft class="w-5 h-5 stroke-[1.75] text-base-content" />
+      </a>
+    )}
+
+    {/* Sel Tengah: Identitas Serif Kapital PARTIATUR */}
+    <a
+      href={isAdmin ? '/admin' : '/'}
+      class="flex-1 px-3 flex items-center justify-center min-w-0"
+    >
+      <span class="font-serif-liturgical text-lg font-bold tracking-widest uppercase text-base-content truncate">
+        {isAdmin ? 'PARTIATUR ADMIN' : 'PARTIATUR'}
+      </span>
+    </a>
+
+    {/* Sel Kanan: Ikon Notifikasi Pengguna Mobile */}
+    <details class="dropdown dropdown-end">
+      <summary
+        class="w-14 h-14 border-l border-ink flex items-center justify-center shrink-0 bg-base-100 hover:bg-base-200 list-none cursor-pointer relative"
+        aria-label="Notifikasi pengguna"
+      >
+        <Bell class="w-5 h-5 stroke-[1.75] text-base-content" />
+        <span
+          id="notif-unread-dot-mobile"
+          class="hidden w-2 h-2 bg-primary border border-ink absolute top-3.5 right-3.5"
+          aria-hidden="true"
+        />
+      </summary>
+      <div class="dropdown-content bg-base-100 border border-ink w-72 mt-0 z-50 font-editorial-mono text-caption shadow-md">
+        <div class="px-3.5 py-2 bg-banner border-b border-ink flex items-center justify-between font-bold text-base-content">
+          <span>Notifikasi Pengguna</span>
+          <span id="notif-badge-count-mobile" class="px-1.5 py-0.5 bg-base-100 border border-ink text-badge">
+            0 Baru
+          </span>
+        </div>
+
+        {/* Mobile Belum Masuk */}
+        <div id="notif-guest-view-mobile" class="p-3.5 space-y-2.5 text-center">
+          <p class="text-caption text-base-content/80">
+            Belum ada notifikasi masuk. Masuk akun terlebih dahulu.
+          </p>
+          <button
+            type="button"
+            data-modal-open="user-login-modal"
+            class="btn btn-primary btn-sm w-full min-h-[38px] border border-ink font-editorial-mono text-caption font-bold"
+          >
+            Masuk Akun
+          </button>
+        </div>
+
+        {/* Mobile Sudah Masuk */}
+        <div id="notif-user-view-mobile" class="hidden divide-y divide-ink">
+          <a href="/pesanan/pulihkan" class="block p-3 hover:bg-base-200">
+            <div class="font-bold text-base-content">Cek & Pulihkan Unduhan PDF</div>
+            <div class="text-badge text-base-content/75">Masukkan kode pesanan QRIS Anda</div>
+          </a>
+          <a href="/jasa-tulis" class="block p-3 hover:bg-base-200">
+            <div class="font-bold text-base-content">Layanan Jasa Notasi SATB</div>
+            <div class="text-badge text-base-content/75">Transkripsi & aransemen paduan suara</div>
+          </a>
+          <a href="/blog" class="block p-3 hover:bg-base-200">
+            <div class="font-bold text-base-content">Blog & Edukasi Liturgi</div>
+            <div class="text-badge text-base-content/75">Panduan koor dan kaidah lagu misa</div>
+          </a>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  {/* 3. DIALOG MASUK / DAFTAR AKUN PENGGUNA (Terhubung ke Database Supabase / D1) */}
+  <dialog id="user-login-modal" class="modal">
+    <div class="modal-box bg-base-100 border border-ink p-6 max-w-md w-full font-editorial-mono space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-ink">
+        <h3 id="user-modal-title" class="text-h3 font-bold text-base-content">Masuk ke Akun</h3>
+        <button
+          type="button"
+          data-modal-close="user-login-modal"
+          class="w-8 h-8 border border-ink flex items-center justify-center hover:bg-base-200 cursor-pointer"
+          aria-label="Tutup dialog masuk"
+        >
+          <X class="w-4 h-4 stroke-[2]" />
+        </button>
+      </div>
+
+      <!-- Tab Navigasi Masuk vs Daftar Akun Baru -->
+      <div class="grid grid-cols-2 border border-ink text-caption font-bold">
+        <button
+          type="button"
+          id="tab-btn-login"
+          class="py-2.5 text-center bg-primary text-primary-content transition-colors cursor-pointer"
+        >
+          Masuk
+        </button>
+        <button
+          type="button"
+          id="tab-btn-register"
+          class="py-2.5 text-center bg-base-100 text-base-content hover:bg-base-200 transition-colors cursor-pointer border-l border-ink"
+        >
+          Daftar Akun Baru
+        </button>
+      </div>
+
+      <p id="user-modal-subtitle" class="text-caption text-base-content/80 leading-relaxed">
+        Masuk dengan email & kata sandi Anda untuk melihat riwayat partitur PDF dan notifikasi.
+      </p>
+
+      <div id="user-login-error" class="hidden p-3 bg-error/15 border border-error text-caption text-error font-bold" />
+
+      <form id="user-login-form" class="space-y-3.5">
+        <input type="hidden" id="user-auth-mode" name="mode" value="login" />
+
+        <div class="space-y-1">
+          <label for="login-user-email" class="block text-caption font-bold text-base-content">
+            Alamat Email *
+          </label>
+          <input
+            id="login-user-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="nama@paroki.org"
+            class="w-full h-10 px-3 bg-base-100 border border-ink text-caption text-base-content focus:outline-hidden focus:ring-1 focus:ring-neutral"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label for="login-user-password" class="block text-caption font-bold text-base-content">
+            Kata Sandi *
+          </label>
+          <input
+            id="login-user-password"
+            name="password"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="current-password"
+            placeholder="Minimal 8 karakter"
+            class="w-full h-10 px-3 bg-base-100 border border-ink text-caption text-base-content focus:outline-hidden focus:ring-1 focus:ring-neutral"
+          />
+        </div>
+
+        <div id="register-fields-group" class="hidden space-y-3.5">
+          <div class="space-y-1">
+            <label for="login-user-name" class="block text-caption font-bold text-base-content">
+              Nama Lengkap / Koor *
+            </label>
+            <input
+              id="login-user-name"
+              name="name"
+              type="text"
+              placeholder="Contoh: Yohanes (Dirigen Paroki)"
+              class="w-full h-10 px-3 bg-base-100 border border-ink text-caption text-base-content focus:outline-hidden focus:ring-1 focus:ring-neutral"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <label for="login-user-role" class="block text-caption font-bold text-base-content">
+              Peran / Paroki
+            </label>
+            <input
+              id="login-user-role"
+              name="role"
+              type="text"
+              placeholder="Contoh: Organis & Pencari Partitur"
+              value="Pencari Partitur"
+              class="w-full h-10 px-3 bg-base-100 border border-ink text-caption text-base-content focus:outline-hidden focus:ring-1 focus:ring-neutral"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2.5">
+          <button
+            type="button"
+            id="btn-switch-auth-mode"
+            class="text-caption text-primary hover:underline font-semibold cursor-pointer text-left"
+          >
+            Belum punya akun? Daftar
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              data-modal-close="user-login-modal"
+              class="btn btn-outline min-h-[42px] px-4 border border-ink text-caption font-semibold"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              id="btn-user-login-submit"
+              class="btn btn-primary min-h-[42px] px-5 border border-ink text-caption font-bold"
+            >
+              Masuk
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</header>

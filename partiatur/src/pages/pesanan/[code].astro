@@ -1,0 +1,457 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import StatusBadge from '../../modules/shared/ui/StatusBadge.astro';
+import OrderStatusTimeline from '../../modules/orders/components/OrderStatusTimeline.astro';
+import Alert from '../../modules/shared/ui/Alert.astro';
+import { getDb } from '../../modules/shared/db/client';
+import { orders, scores, downloadEntitlements } from '../../modules/shared/db/schema';
+import { eq, desc } from 'drizzle-orm';
+import { env } from 'cloudflare:workers';
+import { formatRupiah, formatDateTime, formatDate } from '../../modules/shared/lib/format';
+import { resolveOrderQrisImageUrl } from '../../modules/orders/payment.service';
+import {
+  Download,
+  Check,
+  ShieldCheck,
+  MessageCircle,
+  RefreshCw,
+  AlertTriangle,
+  ArrowRight,
+  Music,
+  Mail,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const { code } = Astro.params;
+const rawToken = Astro.url.searchParams.get('token') || '';
+
+if (!code) {
+  return Astro.redirect('/katalog');
+}
+
+let order: typeof orders.$inferSelect | null = null;
+let score: typeof scores.$inferSelect | null = null;
+let entitlement: typeof downloadEntitlements.$inferSelect | null = null;
+let errorMessage: string | null = null;
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+    const orderRows = await db.select().from(orders).where(eq(orders.orderCode, code)).limit(1);
+    order = orderRows[0] || null;
+
+    if (order) {
+      const scoreRows = await db.select().from(scores).where(eq(scores.id, order.scoreId)).limit(1);
+      score = scoreRows[0] || null;
+
+      if (order.paymentStatus === 'paid') {
+        const entitlementRows = await db
+          .select()
+          .from(downloadEntitlements)
+          .where(eq(downloadEntitlements.orderId, order.id))
+          .orderBy(desc(downloadEntitlements.id))
+          .limit(1);
+        entitlement = entitlementRows[0] || null;
+      }
+    }
+  } catch (err: unknown) {
+    errorMessage = err instanceof Error ? err.message : 'Gagal mengambil data pesanan.';
+  }
+}
+
+// Format masker email untuk privasi (mis. j***@domain.com)
+function maskEmail(email: string): string {
+  if (!email || !email.includes('@')) return email;
+  const [user, domain] = email.split('@');
+  if (!user || !domain) return email;
+  if (user.length <= 2) return `${user[0]}***@${domain}`;
+  return `${user.slice(0, 2)}***${user.slice(-1)}@${domain}`;
+}
+
+const maskedEmail = order ? maskEmail(order.customerEmail) : '';
+const whatsappNumber = env?.WHATSAPP_SUPPORT_NUMBER || '6281234567890';
+const qrisImageUrl = order ? resolveOrderQrisImageUrl(order) : '';
+const waHelpUrl = order
+  ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Halo Admin Partiatur, saya butuh bantuan terkait pesanan ${order.orderCode}`)}`
+  : '#';
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Pesanan', href: '/pesanan/pulihkan' },
+  { label: code },
+];
+---
+
+<BaseLayout
+  title={`Status Pesanan ${code} | Partiatur`}
+  description="Detail status pesanan dan pengunduhan partitur musik liturgi Katolik."
+  noIndex={true}
+>
+  <div class="max-w-3xl mx-auto space-y-6 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    {errorMessage && (
+      <Alert variant="error" title="Kendala Sistem">
+        {errorMessage}
+      </Alert>
+    )}
+
+    {!order ? (
+      <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-8 text-center space-y-4 shadow-sm">
+        <div class="w-14 h-14 rounded-full bg-error/15 text-error flex items-center justify-center mx-auto">
+          <AlertTriangle class="w-7 h-7 stroke-[2]" />
+        </div>
+        <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+          Pesanan Tidak Ditemukan
+        </h1>
+        <p class="text-caption text-base-content/75 max-w-md mx-auto leading-relaxed">
+          Kode pesanan <strong class="font-mono text-base-content">{code}</strong> tidak tercatat dalam sistem kami. Pastikan tautan transaksi yang Anda buka sudah benar.
+        </p>
+        <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <a href="/katalog" class="btn btn-primary min-h-[44px] px-6 rounded-[var(--radius-field)] text-caption font-semibold">
+            Jelajahi Katalog Partitur
+          </a>
+          <a href="/pesanan/pulihkan" class="btn btn-outline border-ink min-h-[44px] px-5 rounded-[var(--radius-field)] text-caption font-semibold hover:bg-base-200">
+            Pulihkan Tautan Unduh
+          </a>
+        </div>
+      </div>
+    ) : (
+      <div class="space-y-6">
+        <!-- Order Header Card -->
+        <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-6 sm:p-8 space-y-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-ink pb-5">
+            <div class="space-y-1">
+              <div class="text-caption uppercase tracking-wider font-semibold text-base-content/60">
+                Kode Transaksi
+              </div>
+              <h1 class="font-serif-liturgical text-h2 font-bold font-tabular text-primary">
+                {order.orderCode}
+              </h1>
+              <div class="text-caption text-base-content/70">
+                Dibuat pada: {formatDateTime(order.createdAt)}
+              </div>
+            </div>
+
+            <!-- Status Badge Terpusat -->
+            <div>
+              <StatusBadge type="order" status={order.paymentStatus} class="text-caption px-3.5 py-1.5" />
+            </div>
+          </div>
+
+          <!-- Timeline Alur Pesanan -->
+          <OrderStatusTimeline status={order.paymentStatus} />
+
+          <!-- Score Summary Item -->
+          {score && (
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[var(--radius-box)] bg-base-200/70 border border-ink">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-[var(--radius-field)] bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Music class="w-5 h-5 stroke-[1.75]" />
+                </div>
+                <div>
+                  <h2 class="font-serif-liturgical text-body font-bold text-base-content">
+                    {score.title}
+                  </h2>
+                  <div class="text-caption text-base-content/70 font-sans">
+                    Komposer: {score.composer} • Format {score.notationFormat.toUpperCase()} • Kunci {score.keySignature}
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-left sm:text-right sm:border-l sm:border-ink sm:pl-6 shrink-0">
+                <div class="text-caption text-base-content/60">Total Nominal:</div>
+                <div class="text-h3 font-bold font-tabular text-primary font-serif-liturgical">
+                  {formatRupiah(order.grossAmount)}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <!-- Detail Status 1: LUNAS (PAID) -->
+          {order.paymentStatus === 'paid' && (
+            <div class="space-y-6 pt-2">
+              <!-- Success Banner -->
+              <div class="bg-base-200/80 border border-ink rounded-[var(--radius-box)] p-5 flex items-start gap-3.5">
+                <div class="w-9 h-9 rounded-full bg-success text-white flex items-center justify-center shrink-0">
+                  <Check class="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div class="space-y-1">
+                  <h3 class="font-serif-liturgical text-body font-bold text-base-content">
+                    Pembayaran Berhasil Diverifikasi
+                  </h3>
+                  <p class="text-caption text-base-content/80 leading-relaxed font-sans">
+                    Tanda terima dan tautan unduhan privat telah dikirimkan ke alamat email <strong class="text-base-content">{maskedEmail}</strong>.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Bagian Unduh Master PDF -->
+              <div class="bg-base-100 border border-ink rounded-[var(--radius-box)] p-6 sm:p-7 text-center space-y-5">
+                <div>
+                  <h3 class="font-serif-liturgical text-h3 font-bold text-base-content">
+                    Unduh Berkas Master Partitur
+                  </h3>
+                  <p class="text-caption text-base-content/70 mt-1">
+                    Dokumen PDF vektor siap cetak untuk koor dan dirigen ibadat.
+                  </p>
+                </div>
+
+                {entitlement ? (
+                  <div class="space-y-4 max-w-md mx-auto">
+                    <!-- Kuota & Masa Berlaku -->
+                    <div class="grid grid-cols-2 gap-3 text-caption">
+                      <div class="p-3 bg-base-200/60 rounded-[var(--radius-field)] border border-ink">
+                        <span class="text-base-content/60 block">Sisa Kuota Unduh:</span>
+                        <strong class="text-base-content font-bold font-tabular text-body">
+                          {Math.max(0, entitlement.maxDownloads - entitlement.downloadCount)} / {entitlement.maxDownloads} kali
+                        </strong>
+                      </div>
+                      <div class="p-3 bg-base-200/60 rounded-[var(--radius-field)] border border-ink">
+                        <span class="text-base-content/60 block">Masa Berlaku:</span>
+                        <strong class="text-base-content font-bold font-tabular text-body">
+                          {formatDate(entitlement.expiresAt)}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <!-- Tombol Aksi Unduh -->
+                    {entitlement.isRevoked ? (
+                      <Alert variant="warning" title="Akses Dicabut">
+                        Hak unduhan ini telah dinonaktifkan oleh administrator.
+                      </Alert>
+                    ) : entitlement.downloadCount >= entitlement.maxDownloads ? (
+                      <div class="p-4 bg-base-200 rounded-[var(--radius-field)] border border-ink text-caption text-base-content/80">
+                        Batas kuota unduh (5 kali) telah tercapai. Jika Anda membutuhkan berkas kembali, silakan hubungi tim bantuan via WhatsApp.
+                      </div>
+                    ) : rawToken ? (
+                      <div class="space-y-2">
+                        <a
+                          href={`/api/download/${rawToken}`}
+                          download
+                          class="btn btn-primary w-full min-h-[48px] rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center justify-center gap-2 shadow-xs"
+                        >
+                          <Download class="w-4 h-4 stroke-[1.75]" />
+                          <span>Unduh Master PDF Sekarang</span>
+                        </a>
+                        <p class="text-caption text-base-content/60">
+                          Klik untuk mengunduh master PDF langsung ke perangkat Anda.
+                        </p>
+                      </div>
+                    ) : (
+                      <div class="p-4 bg-base-200/70 rounded-[var(--radius-box)] border border-ink text-caption text-base-content/80 space-y-3">
+                        <p>
+                          Demi keamanan hak cipta, tautan unduhan langsung dikirimkan ke email <strong class="text-base-content">{maskedEmail}</strong>.
+                        </p>
+                        <a
+                          href={`/pesanan/pulihkan?code=${order.orderCode}`}
+                          class="btn btn-outline border-ink btn-sm min-h-[44px] px-5 rounded-[var(--radius-field)] text-caption font-semibold hover:bg-base-200 inline-flex items-center gap-1.5"
+                        >
+                          <Mail class="w-4 h-4 stroke-[1.75]" />
+                          <span>Kirim Ulang Tautan ke Email</span>
+                        </a>
+                      </div>
+                    )}
+
+                    <!-- Saran Penyimpanan Aman -->
+                    <div class="text-caption text-base-content/70 bg-base-200/50 p-3 rounded-[var(--radius-field)] border border-ink flex items-start gap-2 text-left">
+                      <ShieldCheck class="w-4 h-4 stroke-[1.75] text-primary shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Saran:</strong> Simpan berkas PDF ini di perangkat lokal atau Google Drive Anda agar tetap aman setelah masa berlaku 7 hari berakhir.
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div class="text-caption text-base-content/70">
+                    Data hak unduhan sedang disiapkan. Silakan muat ulang halaman ini dalam beberapa saat.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <!-- Detail Status 2: MENUNGGU PEMBAYARAN (PENDING) -->
+          {order.paymentStatus === 'pending' && (
+            <div class="space-y-6 text-center pt-2">
+              <div class="max-w-md mx-auto space-y-4">
+                <div class="p-4 bg-white rounded-[var(--radius-box)] border-2 border-ink inline-block shadow-xs">
+                  <img
+                    src={qrisImageUrl}
+                    alt={`Kode QRIS Pesanan ${order.orderCode}`}
+                    class="w-48 h-48 mx-auto object-contain"
+                  />
+                </div>
+
+                {order.qrisPayload && (
+                  <div class="text-caption text-base-content/60 font-mono truncate max-w-xs mx-auto" title={order.qrisPayload}>
+                    Payload QRIS: {order.qrisPayload.slice(0, 28)}...
+                  </div>
+                )}
+
+                <div class="space-y-1">
+                  <div class="text-caption text-base-content/70">Waktu pembayaran tersisa:</div>
+                  <div id="qris-timer" class="text-h2 font-bold font-mono text-error">
+                    14:59
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                  <a
+                    href={qrisImageUrl}
+                    download={`qris-${order.orderCode}.svg`}
+                    class="btn btn-outline border-ink btn-sm min-h-[44px] px-4 rounded-[var(--radius-field)] text-caption hover:bg-base-200 inline-flex items-center gap-1.5"
+                  >
+                    <Download class="w-4 h-4 stroke-[1.75]" />
+                    <span>Simpan QR</span>
+                  </a>
+                  <button
+                    type="button"
+                    id="btn-check-manual"
+                    class="btn btn-primary btn-sm min-h-[44px] px-5 rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Check class="w-4 h-4 stroke-[2]" />
+                    <span>Saya Sudah Bayar</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-reload
+                    class="btn btn-outline border-ink btn-sm min-h-[44px] px-4 rounded-[var(--radius-field)] text-caption hover:bg-base-200 inline-flex items-center gap-1.5"
+                  >
+                    <RefreshCw class="w-3.5 h-3.5 stroke-[1.75]" />
+                    <span>Perbarui Status</span>
+                  </button>
+                </div>
+
+                <div class="p-4 bg-base-200/80 rounded-[var(--radius-box)] border border-ink text-caption text-base-content/80 text-left space-y-1 font-sans">
+                  <div class="font-bold text-base-content">Panduan Pembayaran QRIS:</div>
+                  <p>1. Buka aplikasi m-Banking atau e-Wallet di ponsel Anda.</p>
+                  <p>2. Pilih menu <strong>Scan / Bayar QRIS</strong>.</p>
+                  <p>3. Pindai kode di atas dan pastikan nama penerima <em>Partiatur</em>.</p>
+                  <p>4. Setelah pembayaran tuntas, klik tombol <strong>"Saya Sudah Bayar"</strong>.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <!-- Detail Status 3: KEDALUWARSA (EXPIRED) -->
+          {order.paymentStatus === 'expired' && (
+            <div class="p-6 bg-base-200/70 rounded-[var(--radius-box)] border border-ink text-center space-y-3">
+              <div class="text-caption text-base-content/75">
+                Batas waktu pembayaran 15 menit untuk kode pesanan ini telah kedaluwarsa.
+              </div>
+              <div>
+                {score ? (
+                  <a
+                    href={`/partitur/${score.slug}`}
+                    class="btn btn-primary btn-sm min-h-[44px] px-6 rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <span>Pesan Ulang Partitur Ini</span>
+                    <ArrowRight class="w-4 h-4 stroke-[1.75]" />
+                  </a>
+                ) : (
+                  <a href="/katalog" class="btn btn-outline border-ink btn-sm min-h-[44px] px-5 rounded-[var(--radius-field)] text-caption">
+                    Kembali ke Katalog
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          <!-- Detail Status 4: REFUNDED -->
+          {order.paymentStatus === 'refunded' && (
+            <div class="p-6 bg-base-200 rounded-[var(--radius-box)] border border-ink text-center space-y-2">
+              <h3 class="font-serif-liturgical text-body font-bold text-base-content">
+                Pesanan Ini Telah Dibatalkan / Di-refund
+              </h3>
+              <p class="text-caption text-base-content/70">
+                Hak pengunduhan untuk pesanan ini telah dinonaktifkan oleh administrator.
+              </p>
+            </div>
+          )}
+
+          <!-- Bantuan WhatsApp Layanan -->
+          <div class="pt-6 border-t border-ink flex flex-col sm:flex-row items-center justify-between gap-3 text-caption text-base-content/70">
+            <div>
+              Mengalami kendala saat mengunduh berkas partitur?
+            </div>
+            <a
+              href={waHelpUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-outline border-ink btn-sm min-h-[44px] px-4 rounded-[var(--radius-field)] text-caption text-primary hover:bg-base-200 inline-flex items-center gap-2"
+            >
+              <MessageCircle class="w-4 h-4 stroke-[1.75]" />
+              <span>Bantuan Admin WhatsApp</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+</BaseLayout>
+
+<script is:inline nonce={Astro.locals.cspNonce} define:vars={{ orderCode: code, expiresAtStr: order?.expiresAt, orderPaymentStatus: order?.paymentStatus }}>
+  if (orderPaymentStatus === 'pending') {
+    // 1. Countdown timer
+    const timerEl = document.getElementById('qris-timer');
+    const expireTime = expiresAtStr ? new Date(expiresAtStr).getTime() : Date.now() + 15 * 60 * 1000;
+
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.floor((expireTime - Date.now()) / 1000));
+      const mins = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      if (timerEl) {
+        timerEl.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      }
+
+      if (remaining <= 0) {
+        clearInterval(interval);
+        window.location.reload();
+      }
+    }, 1000);
+
+    // 2. Tombol Verifikasi Manual
+    const btnCheckManual = document.getElementById('btn-check-manual');
+    if (btnCheckManual) {
+      btnCheckManual.addEventListener('click', async () => {
+        btnCheckManual.disabled = true;
+        btnCheckManual.textContent = 'Memverifikasi...';
+        try {
+          const res = await fetch(`/api/orders/status?code=${encodeURIComponent(orderCode)}&action=check`);
+          const data = await res.json();
+          if (data.status === 'paid') {
+            const redirectUrl = `/pesanan/${orderCode}${data.downloadToken ? `?token=${data.downloadToken}` : ''}`;
+            window.location.href = redirectUrl;
+          } else {
+            alert(data.message || 'Pembayaran belum terdeteksi. Silakan coba lagi setelah transfer.');
+            btnCheckManual.disabled = false;
+            btnCheckManual.textContent = 'Saya Sudah Bayar';
+          }
+        } catch (e) {
+          alert('Gagal menghubungi server untuk cek status pembayaran.');
+          btnCheckManual.disabled = false;
+          btnCheckManual.textContent = 'Saya Sudah Bayar';
+        }
+      });
+    }
+
+    // 3. Polling Otomatis Tiap 4 Detik
+    const pollTimer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/orders/status?code=${encodeURIComponent(orderCode)}`);
+        const data = await res.json();
+        if (data.status === 'paid') {
+          clearInterval(pollTimer);
+          window.location.reload();
+        } else if (data.status === 'expired') {
+          clearInterval(pollTimer);
+          window.location.reload();
+        }
+      } catch {
+        // Abaikan galat jaringan sementara saat polling
+      }
+    }, 4000);
+  }
+</script>

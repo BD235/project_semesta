@@ -1,0 +1,191 @@
+---
+import '@fontsource/source-sans-3/400.css';
+import '@fontsource/source-sans-3/600.css';
+import '@fontsource/source-sans-3/700.css';
+import '@fontsource/source-serif-4/600.css';
+import '@fontsource/source-serif-4/700.css';
+import '../../assets/app.css';
+
+import { ShieldCheck, Lock, Mail, ArrowRight, ArrowLeft } from 'lucide-astro';
+import { verifyAdminAuth } from '../../modules/auth/access';
+import { env } from 'cloudflare:workers';
+
+export const prerender = false;
+
+// Jika admin sudah memiliki sesi aktif, langsung alihkan ke dasbor admin
+const auth = await verifyAdminAuth(Astro.request, env || {});
+if (auth.authenticated) {
+  return Astro.redirect('/admin');
+}
+---
+
+<!doctype html>
+<html lang="id" data-theme="liturgi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masuk Administrator — Partiatur</title>
+    <meta name="robots" content="noindex, nofollow" />
+  </head>
+  <body class="bg-base-100 text-base-content min-h-screen flex items-center justify-center p-4">
+    <!-- Skip to main content for accessibility -->
+    <a
+      href="#admin-login-form"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 px-4 py-2 bg-primary text-primary-content border border-ink font-bold text-caption"
+    >
+      Lewati ke formulir masuk
+    </a>
+
+    <div class="max-w-md w-full bg-base-100 border border-ink shadow-sm p-6 sm:p-8 space-y-6">
+      <!-- Header Liturgis -->
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 bg-primary border border-ink text-primary-content flex items-center justify-center mx-auto mb-3 shadow-xs">
+          <ShieldCheck class="w-6 h-6 stroke-[2]" />
+        </div>
+        <h1 class="font-serif-liturgical text-2xl sm:text-3xl font-bold tracking-wider uppercase text-base-content">
+          Partiatur
+        </h1>
+        <p class="text-caption text-base-content/80 font-medium">
+          Panel Keamanan & Administrasi Musik Liturgi
+        </p>
+      </div>
+
+      <!-- Info Banner Supabase Security -->
+      <div class="p-3 bg-secondary/30 border border-ink text-caption text-base-content/90 flex items-start gap-2.5">
+        <Lock class="w-4 h-4 text-primary shrink-0 mt-0.5 stroke-[2]" />
+        <span class="leading-relaxed">
+          Autentikasi admin diverifikasi melalui database Supabase (status <code class="font-mono bg-base-100 px-1 py-0.5 border border-ink/30">is_admin = true</code>).
+        </span>
+      </div>
+
+      <!-- Kotak Pesan Error -->
+      <div id="admin-login-error" class="hidden p-3 bg-error/15 border border-error text-error text-caption font-semibold" role="alert"></div>
+
+      <!-- Formulir Masuk Admin -->
+      <form id="admin-login-form" class="space-y-4" method="post">
+        <div>
+          <label for="admin-email" class="block text-caption font-bold text-base-content mb-1.5">
+            Email Administrator
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-base-content/60">
+              <Mail class="w-4 h-4 stroke-[2]" />
+            </span>
+            <input
+              id="admin-email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="admin@liturginotes.internal"
+              class="input input-bordered w-full pl-9 min-h-[44px] bg-base-100 border-ink text-caption focus:border-primary rounded-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="admin-password" class="block text-caption font-bold text-base-content mb-1.5">
+            Kata Sandi
+          </label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-base-content/60">
+              <Lock class="w-4 h-4 stroke-[2]" />
+            </span>
+            <input
+              id="admin-password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Masukkan kata sandi admin"
+              class="input input-bordered w-full pl-9 min-h-[44px] bg-base-100 border-ink text-caption focus:border-primary rounded-none"
+            />
+          </div>
+        </div>
+
+        <button
+          id="btn-admin-submit"
+          type="submit"
+          class="btn btn-primary w-full min-h-[44px] text-caption font-bold border border-ink flex items-center justify-center gap-2 rounded-none mt-2"
+        >
+          <span>Masuk ke Panel Admin</span>
+          <ArrowRight class="w-4 h-4 stroke-[2]" />
+        </button>
+      </form>
+
+      <!-- Tautan Kembali -->
+      <div class="pt-2 border-t border-ink/20 text-center">
+        <a
+          href="/"
+          class="text-caption font-semibold text-primary hover:underline inline-flex items-center gap-1.5"
+        >
+          <ArrowLeft class="w-3.5 h-3.5 stroke-[2]" />
+          <span>Kembali ke Beranda Katalog</span>
+        </a>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('admin-login-form') as HTMLFormElement | null;
+      const errorBox = document.getElementById('admin-login-error');
+      const submitBtn = document.getElementById('btn-admin-submit') as HTMLButtonElement | null;
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox?.classList.add('hidden');
+
+        const formData = new FormData(form);
+        const email = String(formData.get('email') || '').trim();
+        const password = String(formData.get('password') || '').trim();
+
+        if (!email || !password) {
+          if (errorBox) {
+            errorBox.textContent = 'Mohon lengkapi email dan kata sandi.';
+            errorBox.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Memverifikasi kredensial...';
+        }
+
+        try {
+          const res = await fetch('/api/admin/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+
+          const data = (await res.json()) as { success?: boolean; error?: string };
+
+          if (!res.ok || !data.success) {
+            if (errorBox) {
+              errorBox.textContent = data.error || 'Autentikasi admin gagal.';
+              errorBox.classList.remove('hidden');
+            }
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Masuk ke Panel Admin';
+            }
+            return;
+          }
+
+          // Sukses masuk: alihkan ke panel admin
+          window.location.href = '/admin';
+        } catch {
+          if (errorBox) {
+            errorBox.textContent = 'Gagal menghubungi server. Periksa koneksi internet Anda.';
+            errorBox.classList.remove('hidden');
+          }
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Masuk ke Panel Admin';
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
+

@@ -1,0 +1,239 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { formatRupiah, resolveScoreImageUrl } from '../../shared/lib/format';
+import { getLiturgicalSeasonMeta } from '../../shared/lib/status';
+import { Bookmark, Download, ListMusic, Music } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'article'> {
+  score: {
+    slug: string;
+    title: string;
+    composer: string;
+    arranger?: string | null;
+    liturgicalSeason: string;
+    songCategory: string;
+    notationFormat: string;
+    keySignature: string;
+    pageCount: number;
+    price: number;
+    isFree: boolean;
+    coverImagePath?: string | null;
+    description?: string | null;
+  };
+  variant?: 'grid' | 'saved';
+}
+
+const { score, variant = 'grid', class: className, ...rest } = Astro.props;
+const formattedPrice = formatRupiah(score.price, 'Gratis');
+const seasonMeta = getLiturgicalSeasonMeta(score.liturgicalSeason);
+const coverUrl = resolveScoreImageUrl(score.coverImagePath);
+
+const inspectPayload = JSON.stringify({
+  slug: score.slug,
+  title: score.title,
+  composer: score.composer,
+  arranger: score.arranger || 'Aransemen Koor Liturgi',
+  season: seasonMeta.name,
+  category: score.songCategory.replace('_', ' ').toUpperCase(),
+  format: score.notationFormat.replace('_', ' ').toUpperCase(),
+  keySignature: score.keySignature,
+  pageCount: score.pageCount,
+  priceFormatted: formattedPrice,
+  coverUrl: coverUrl || '',
+  description:
+    score.description ||
+    `Partitur musik liturgi "${score.title}" karya ${score.composer} untuk Masa ${seasonMeta.name}. Tersedia dalam format PDF A4 siap cetak (${score.pageCount} halaman, kunci nada ${score.keySignature}).`,
+});
+---
+
+{variant === 'saved' ? (
+  /* VARIAN BARIS EDITORIAL (Sesuai Layar "Saved" pada Referensi Gambar 5 Tengah) */
+  <article
+    data-score-card={score.slug}
+    class:list={[
+      'bg-base-100 border-b border-ink py-5 space-y-4',
+      className,
+    ]}
+    {...rest}
+  >
+    <div class="flex items-start gap-4">
+      {/* Kolom Kiri: Sampul Berbingkai + Jumlah Halaman */}
+      <div class="w-24 shrink-0 space-y-1.5">
+        <a
+          href={`/partitur/${score.slug}`}
+          data-inspect-score={inspectPayload}
+          class="block p-1.5 bg-base-100 border border-ink aspect-[3/4] overflow-hidden relative"
+        >
+          {coverUrl && (
+            <img
+              src={coverUrl}
+              data-score-img
+              alt={`Sampul partitur ${score.title}`}
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-cover object-top"
+            />
+          )}
+          <div
+            data-score-fallback
+            class:list={[
+              'w-full h-full items-center justify-center bg-base-200/60 select-none',
+              coverUrl ? 'hidden' : 'flex',
+            ]}
+          >
+            <div class="w-10 h-10 bg-primary border border-ink text-primary-content flex items-center justify-center">
+              <Music class="w-5 h-5 stroke-[2]" />
+            </div>
+          </div>
+        </a>
+        <div class="font-editorial-mono text-badge text-base-content/80 leading-tight">
+          <strong class="block text-base-content">{score.pageCount} hlm</strong>
+          <span>Kunci {score.keySignature}</span>
+        </div>
+      </div>
+
+      {/* Kolom Kanan: Judul, Komposer Bergaris Bawah, & Deskripsi Singkat */}
+      <div class="flex-1 min-w-0 space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="font-editorial-mono font-bold text-body text-base-content leading-snug">
+              <a
+                href={`/partitur/${score.slug}`}
+                data-inspect-score={inspectPayload}
+                class="hover:underline"
+              >
+                {score.title}
+              </a>
+            </h3>
+            <p class="font-editorial-mono text-caption text-base-content/80">
+              Oleh <span class="underline">{score.composer}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            data-inspect-score={inspectPayload}
+            class="p-1 text-base-content hover:text-primary-ink shrink-0 cursor-pointer"
+            aria-label={`Buka pratinjau ${score.title} di panel kanan`}
+            title="Buka di Panel Kanan"
+          >
+            <Bookmark class="w-4 h-4 stroke-[1.75]" />
+          </button>
+        </div>
+
+        <p class="font-editorial-mono text-caption text-base-content/80 line-clamp-3 leading-relaxed">
+          {score.description ||
+            `Aransemen ${score.notationFormat.toUpperCase()} untuk Masa ${seasonMeta.name} (${score.songCategory.replace('_', ' ')}). Siap cetak ukuran A4 untuk latihan koor dan organis.`}
+        </p>
+      </div>
+    </div>
+
+    {/* Tombol Penuh Oranye "Lihat Pratinjau" (Sesuai "Read Preview" Gambar 5 Tengah) */}
+    <div class="space-y-2.5">
+      <a
+        href={`/partitur/${score.slug}`}
+        class="btn btn-primary w-full min-h-[42px] border border-ink font-editorial-mono text-caption font-bold flex items-center justify-center"
+      >
+        Lihat Pratinjau — {formattedPrice}
+      </a>
+
+      <div class="flex items-center justify-around pt-1 font-editorial-mono text-caption text-base-content">
+        <a
+          href={`/partitur/${score.slug}`}
+          class="inline-flex items-center gap-1.5 hover:underline"
+        >
+          <Download class="w-4 h-4 stroke-[1.75]" />
+          <span>Unduh PDF</span>
+        </a>
+        <button
+          type="button"
+          data-inspect-score={inspectPayload}
+          class="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+        >
+          <ListMusic class="w-4 h-4 stroke-[1.75]" />
+          <span>Buka di Panel</span>
+        </button>
+      </div>
+    </div>
+  </article>
+) : (
+  /* VARIAN KISI SAMPUL PERPUSTAKAAN (Sesuai "Popular Books" pada Referensi Gambar 1 & 2) */
+  <article
+    data-score-card={score.slug}
+    class:list={[
+      'group flex flex-col justify-between space-y-2.5 transition-all',
+      className,
+    ]}
+    {...rest}
+  >
+    <div class="space-y-2.5">
+      {/* Bingkai Ganda Sampul Partitur (Jika kosong: Ikon Logo Website di Tengah, disesuaikan ukurannya) */}
+      <a
+        href={`/partitur/${score.slug}`}
+        data-inspect-score={inspectPayload}
+        data-score-card-frame={score.slug}
+        class="relative block p-2 bg-base-100 border border-ink aspect-[3/4] overflow-hidden group-hover:bg-base-200 transition-colors"
+        aria-label={`Buka partitur ${score.title}`}
+      >
+        <div class="w-full h-full border border-ink/25 overflow-hidden bg-base-200/60 relative flex items-center justify-center">
+          {coverUrl && (
+            <img
+              src={coverUrl}
+              data-score-img
+              alt={`Sampul partitur ${score.title}`}
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-cover object-top transition-transform duration-200 group-hover:scale-103"
+            />
+          )}
+
+          {/* Fallback Simpel: Ikon sama dengan Logo Website di kiri atas, disesuaikan besarnya */}
+          <div
+            data-score-fallback
+            class:list={[
+              'w-full h-full items-center justify-center select-none',
+              coverUrl ? 'hidden' : 'flex',
+            ]}
+          >
+            <div class="w-14 h-14 sm:w-16 sm:h-16 bg-primary border border-ink text-primary-content flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+              <Music class="w-7 h-7 sm:w-8 sm:h-8 stroke-[2]" />
+            </div>
+          </div>
+        </div>
+      </a>
+
+      {/* Judul & Komposer di Bawah Bingkai */}
+      <div class="space-y-0.5 px-0.5">
+        <h3 class="font-editorial-mono text-caption sm:text-body font-bold text-base-content line-clamp-2 leading-snug group-hover:underline">
+          <a
+            href={`/partitur/${score.slug}`}
+            data-inspect-score={inspectPayload}
+          >
+            {score.title}
+          </a>
+        </h3>
+        <p class="font-editorial-mono text-caption text-base-content/75 line-clamp-1">
+          {score.composer}
+        </p>
+      </div>
+    </div>
+
+    {/* Baris Bawah: Spesifikasi / Harga + Ikon Bookmark Inspektor (Sesuai Gambar 1 & 2) */}
+    <div class="pt-1 px-0.5 flex items-center justify-between gap-2 font-editorial-mono text-caption">
+      <div class="flex items-center gap-1.5 min-w-0 truncate">
+        <span class="font-bold text-base-content font-tabular">{formattedPrice}</span>
+        <span class="text-base-content/50">•</span>
+        <span class="text-base-content/80 truncate">{score.pageCount}h ({score.keySignature})</span>
+      </div>
+
+      <button
+        type="button"
+        data-inspect-score={inspectPayload}
+        class="p-1 text-base-content hover:text-primary-ink shrink-0 cursor-pointer"
+        aria-label={`Buka ${score.title} di panel kanan`}
+        title="Buka Partitur di Panel Kanan"
+      >
+        <Bookmark class="w-4 h-4 stroke-[2]" />
+      </button>
+    </div>
+  </article>
+)}

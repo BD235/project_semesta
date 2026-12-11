@@ -1,0 +1,154 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AuditLogList from '../../../modules/admin/components/AuditLogList.astro';
+import Pagination from '../../../modules/shared/ui/Pagination.astro';
+import { getDb } from '../../../modules/shared/db/client';
+import { adminAuditLogs } from '../../../modules/shared/db/schema';
+import { desc } from 'drizzle-orm';
+import { verifyAdminAuth } from '../../../modules/auth/access';
+import { env } from 'cloudflare:workers';
+import { Search, Shield } from 'lucide-astro';
+
+export const prerender = false;
+
+const auth = await verifyAdminAuth(Astro.request, env || {});
+if (!auth.authenticated) {
+  return Astro.redirect('/admin/login');
+}
+
+const url = new URL(Astro.request.url);
+const actionFilter = (url.searchParams.get('action') || 'all').trim();
+const searchQuery = (url.searchParams.get('q') || '').trim().toLowerCase();
+const currentPage = Math.max(1, Number(url.searchParams.get('page') || 1));
+const pageSize = 20;
+
+interface AuditLogRow {
+  id: number;
+  adminEmail: string;
+  action: string;
+  targetResource: string;
+  details: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+let allLogs: AuditLogRow[] = [];
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+    allLogs = await db
+      .select()
+      .from(adminAuditLogs)
+      .orderBy(desc(adminAuditLogs.createdAt));
+  } catch (err: unknown) {
+    console.error('Failed loading admin audit logs:', err);
+  }
+}
+
+const distinctActions = Array.from(new Set(allLogs.map((l) => l.action))).sort();
+
+let filteredLogs = allLogs;
+if (actionFilter !== 'all') {
+  filteredLogs = filteredLogs.filter((l) => l.action === actionFilter);
+}
+if (searchQuery) {
+  filteredLogs = filteredLogs.filter(
+    (l) =>
+      l.adminEmail.toLowerCase().includes(searchQuery) ||
+      l.action.toLowerCase().includes(searchQuery) ||
+      l.targetResource.toLowerCase().includes(searchQuery) ||
+      (l.details || '').toLowerCase().includes(searchQuery)
+  );
+}
+
+const totalItems = filteredLogs.length;
+const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+const paginatedLogs = filteredLogs.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+---
+
+<AdminLayout title="Log Audit Keamanan" activeNav="audit-log" adminEmail={auth.email}>
+  <div class="space-y-6">
+    <!-- Header & Ringkasan -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="font-serif-liturgical text-h2 font-bold text-base-content flex items-center gap-2">
+          <Shield class="w-6 h-6 stroke-[1.75] text-primary" />
+          <span>Log Audit Aktivitas Admin</span>
+        </h2>
+        <p class="text-caption text-base-content/70 mt-0.5">
+          Rekam jejak seluruh perubahan katalog, pesanan, pencabutan token, dan manajemen jasa di Partiatur.
+        </p>
+      </div>
+
+      <div class="bg-base-100 px-4 py-2.5 rounded-[var(--radius-box)] border border-ink shadow-xs text-right">
+        <div class="text-caption uppercase tracking-wider text-base-content/60 font-semibold">Total Aktivitas</div>
+        <div class="font-serif-liturgical text-h3 font-bold text-base-content font-tabular">
+          {totalItems} Catatan
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Pencarian -->
+    <form
+      method="GET"
+      action="/admin/audit-log"
+      class="bg-base-100 p-4 rounded-[var(--radius-box)] border border-ink flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-xs"
+    >
+      <div class="flex items-center gap-2 flex-wrap">
+        <label for="action-filter" class="text-caption font-semibold text-base-content/75">
+          Jenis Aksi:
+        </label>
+        <select
+          id="action-filter"
+          name="action"
+          class="select select-bordered select-sm min-h-[40px] bg-base-100 border-ink rounded-[var(--radius-field)] text-caption font-mono"
+        >
+          <option value="all" selected={actionFilter === 'all'}>Semua Aksi ({allLogs.length})</option>
+          {distinctActions.map((act) => (
+            <option value={act} selected={actionFilter === act}>
+              {act}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="relative flex-1 sm:w-72">
+          <Search class="w-4 h-4 stroke-[1.75] text-base-content/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            name="q"
+            value={searchQuery}
+            placeholder="Cari email admin, target, atau detail..."
+            class="input input-bordered input-sm min-h-[40px] w-full pl-9 bg-base-100 border-ink rounded-[var(--radius-field)] text-caption"
+          />
+        </div>
+        <button
+          type="submit"
+          class="btn btn-primary btn-sm min-h-[40px] px-4 rounded-[var(--radius-field)] text-caption font-semibold"
+        >
+          Filter
+        </button>
+        {(actionFilter !== 'all' || searchQuery) && (
+          <a
+            href="/admin/audit-log"
+            class="btn btn-ghost btn-sm min-h-[40px] px-3 rounded-[var(--radius-field)] text-caption"
+          >
+            Reset
+          </a>
+        )}
+      </div>
+    </form>
+
+    <!-- Daftar Log Audit -->
+    <AuditLogList logs={paginatedLogs} />
+
+    {totalPages > 1 && (
+      <div class="pt-2">
+        <Pagination currentPage={currentPage} totalPages={totalPages} baseUrl="/admin/audit-log" />
+      </div>
+    )}
+  </div>
+</AdminLayout>
+

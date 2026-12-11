@@ -1,0 +1,395 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../modules/shared/db/client';
+import { scores } from '../../../modules/shared/db/schema';
+import { and, desc, eq, like, or, type InferSelectModel, type SQL } from 'drizzle-orm';
+import { verifyAdminAuth } from '../../../modules/auth/access';
+import { env } from 'cloudflare:workers';
+import { formatRupiah } from '../../../modules/shared/lib/format';
+import { LITURGICAL_SEASON_MAP } from '../../../modules/shared/lib/status';
+import {
+  Plus,
+  Search,
+  ExternalLink,
+  Edit,
+  Archive,
+  FileMusic,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const auth = await verifyAdminAuth(Astro.request, env || {});
+
+if (!auth.authenticated) {
+  return Astro.redirect('/admin/login');
+}
+
+const url = new URL(Astro.request.url);
+const currentStatus = url.searchParams.get('status') || 'all';
+const search = (url.searchParams.get('q') || '').trim();
+
+type ScoreItem = InferSelectModel<typeof scores>;
+let scoreList: ScoreItem[] = [];
+let totalCount = 0;
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+    const conditions: SQL[] = [];
+
+    if (currentStatus !== 'all') {
+      conditions.push(eq(scores.status, currentStatus));
+    }
+
+    if (search) {
+      const term = `%${search.toLowerCase()}%`;
+      const searchCond = or(like(scores.titleNormalized, term), like(scores.composerNormalized, term));
+      if (searchCond) conditions.push(searchCond);
+    }
+
+    scoreList = await db
+      .select()
+      .from(scores)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(scores.updatedAt));
+    totalCount = scoreList.length;
+  } catch (err) {
+    console.error('Failed to load admin scores:', err);
+  }
+}
+---
+
+<AdminLayout
+  title="Katalog Partitur"
+  adminEmail={auth.email}
+  activeNav="partitur"
+>
+  <div class="space-y-6">
+    <!-- Header with Action -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-6 rounded-[var(--radius-box)] border border-ink shadow-xs">
+      <div>
+        <h1 class="text-h2 font-serif-liturgical font-bold text-base-content">
+          Katalog Partitur
+        </h1>
+        <p class="text-caption text-base-content/70 mt-1">
+          Kelola metadata partitur liturgi, status publikasi, sampel pratinjau lembar musik, dan master PDF beresolusi tinggi.
+        </p>
+      </div>
+      <div>
+        <a
+          href="/admin/partitur/tambah"
+          class="btn btn-primary btn-sm min-h-[44px] px-4 font-semibold text-caption rounded-[var(--radius-field)] inline-flex items-center gap-1.5"
+        >
+          <Plus class="w-4 h-4 stroke-[2]" />
+          <span>Tambah Partitur Baru</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Filters & Search Toolbar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-4 rounded-[var(--radius-box)] border border-ink">
+      <!-- Status Tabs -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-caption">
+        <a
+          href="/admin/partitur"
+          class:list={[
+            'px-3 py-1.5 rounded-[var(--radius-field)] min-h-[38px] inline-flex items-center font-medium transition-colors',
+            currentStatus === 'all'
+              ? 'bg-primary text-primary-content font-bold shadow-xs'
+              : 'text-base-content/70 hover:bg-base-200',
+          ]}
+        >
+          Semua ({totalCount})
+        </a>
+        <a
+          href="/admin/partitur?status=published"
+          class:list={[
+            'px-3 py-1.5 rounded-[var(--radius-field)] min-h-[38px] inline-flex items-center font-medium transition-colors',
+            currentStatus === 'published'
+              ? 'bg-primary text-primary-content font-bold shadow-xs'
+              : 'text-base-content/70 hover:bg-base-200',
+          ]}
+        >
+          Terbit
+        </a>
+        <a
+          href="/admin/partitur?status=draft"
+          class:list={[
+            'px-3 py-1.5 rounded-[var(--radius-field)] min-h-[38px] inline-flex items-center font-medium transition-colors',
+            currentStatus === 'draft'
+              ? 'bg-primary text-primary-content font-bold shadow-xs'
+              : 'text-base-content/70 hover:bg-base-200',
+          ]}
+        >
+          Draf
+        </a>
+        <a
+          href="/admin/partitur?status=archived"
+          class:list={[
+            'px-3 py-1.5 rounded-[var(--radius-field)] min-h-[38px] inline-flex items-center font-medium transition-colors',
+            currentStatus === 'archived'
+              ? 'bg-primary text-primary-content font-bold shadow-xs'
+              : 'text-base-content/70 hover:bg-base-200',
+          ]}
+        >
+          Diarsipkan
+        </a>
+      </div>
+
+      <!-- Search Box -->
+      <form method="get" action="/admin/partitur" class="flex items-center gap-2">
+        <input type="hidden" name="status" value={currentStatus} />
+        <div class="relative w-full sm:w-64">
+          <input
+            type="search"
+            name="q"
+            value={search}
+            placeholder="Cari judul / komposer..."
+            class="input input-sm min-h-[40px] input-bordered w-full pl-9 text-caption rounded-[var(--radius-field)] bg-base-200/50 border-ink focus:border-primary"
+          />
+          <Search class="w-4 h-4 stroke-[1.75] text-base-content/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
+        <button type="submit" class="btn btn-outline btn-sm min-h-[40px] px-3 border-ink text-caption font-medium rounded-[var(--radius-field)]">
+          Cari
+        </button>
+      </form>
+    </div>
+
+    <!-- Feedback Message Container -->
+    <div id="action-feedback" class="hidden p-4 rounded-[var(--radius-field)] text-caption font-medium border" role="status"></div>
+
+    <!-- Scores Table -->
+    <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink overflow-hidden shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="table w-full text-caption">
+          <thead>
+            <tr class="bg-base-200/50 text-base-content/70 border-b border-ink">
+              <th>Sampul</th>
+              <th>Judul Partitur & Komposer</th>
+              <th>Masa & Kategori</th>
+              <th>Format & Kunci</th>
+              <th>Harga</th>
+              <th>Status</th>
+              <th class="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-ink/40">
+            {scoreList.length === 0 ? (
+              <tr>
+                <td colspan="7" class="text-center py-12 text-base-content/60">
+                  Tidak ada partitur yang sesuai dengan kriteria pencarian atau filter status.
+                </td>
+              </tr>
+            ) : (
+              scoreList.map((score) => {
+                const seasonMeta = LITURGICAL_SEASON_MAP[score.liturgicalSeason as keyof typeof LITURGICAL_SEASON_MAP];
+                return (
+                  <tr class="hover:bg-base-200/40 transition-colors">
+                    <td class="w-14">
+                      <div class="w-10 h-14 bg-base-200 rounded overflow-hidden border border-ink flex items-center justify-center shrink-0">
+                        {score.coverImagePath ? (
+                          <img
+                            src={score.coverImagePath.startsWith('/') ? score.coverImagePath : `/${score.coverImagePath}`}
+                            alt={score.title}
+                            class="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <FileMusic class="w-5 h-5 text-base-content/40 stroke-[1.5]" />
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="font-bold text-base-content leading-tight">
+                        {score.title}
+                      </div>
+                      <div class="text-caption text-base-content/60 mt-0.5">
+                        {score.composer}
+                      </div>
+                      <div class="text-caption text-base-content/40 font-mono mt-0.5">
+                        /{score.slug}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="font-medium text-base-content">
+                        {seasonMeta?.name || score.liturgicalSeason}
+                      </div>
+                      <div class="text-caption text-base-content/60 capitalize">
+                        {score.songCategory}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="font-mono font-medium text-base-content uppercase">
+                        {score.notationFormat}
+                      </div>
+                      <div class="text-caption text-base-content/60">
+                        Kunci {score.keySignature} • {score.pageCount} hlm
+                      </div>
+                    </td>
+                    <td>
+                      {score.isFree ? (
+                        <span class="badge badge-success text-badge font-semibold">
+                          Gratis
+                        </span>
+                      ) : (
+                        <span class="font-tabular font-semibold text-base-content">
+                          {formatRupiah(score.price)}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {score.status === 'published' ? (
+                        <span class="badge badge-success text-badge font-semibold">
+                          Terbit
+                        </span>
+                      ) : score.status === 'draft' ? (
+                        <span class="badge badge-warning text-badge font-semibold">
+                          Draf
+                        </span>
+                      ) : (
+                        <span class="badge badge-ghost text-badge">
+                          Arsip
+                        </span>
+                      )}
+                    </td>
+                    <td class="text-right">
+                      <div class="inline-flex items-center justify-end gap-1">
+                        <a
+                          href={`/admin/partitur/${score.id}`}
+                          class="btn btn-ghost btn-sm min-h-[38px] px-2.5 text-caption font-semibold text-primary"
+                          title="Ubah partitur"
+                        >
+                          <Edit class="w-3.5 h-3.5 stroke-[2]" />
+                          <span>Ubah</span>
+                        </a>
+
+                        {score.status === 'published' ? (
+                          <button
+                            type="button"
+                            data-action="toggle-status"
+                            data-id={score.id}
+                            data-target-status="draft"
+                            class="btn btn-ghost btn-sm min-h-[38px] px-2 text-caption text-warning"
+                          >
+                            Tarik Draf
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            data-action="toggle-status"
+                            data-id={score.id}
+                            data-target-status="published"
+                            class="btn btn-ghost btn-sm min-h-[38px] px-2 text-caption text-success font-semibold"
+                          >
+                            Terbitkan
+                          </button>
+                        )}
+
+                        {score.status !== 'archived' && (
+                          <button
+                            type="button"
+                            data-action="delete"
+                            data-id={score.id}
+                            data-title={score.title}
+                            class="btn btn-ghost btn-sm min-h-[38px] px-2 text-caption text-error"
+                            title="Arsipkan partitur"
+                          >
+                            <Archive class="w-3.5 h-3.5 stroke-[2]" />
+                          </button>
+                        )}
+
+                        <a
+                          href={`/partitur/${score.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="btn btn-ghost btn-sm min-h-[38px] px-2 text-base-content/50 hover:text-base-content"
+                          title="Buka Halaman Publik"
+                        >
+                          <ExternalLink class="w-3.5 h-3.5 stroke-[1.75]" />
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const feedbackBox = document.getElementById('action-feedback');
+
+    function showFeedback(message: string, isError = false) {
+      if (!feedbackBox) return;
+      feedbackBox.classList.remove('hidden', 'bg-success/10', 'text-success', 'border-success/30', 'bg-error/10', 'text-error', 'border-error/30');
+      if (isError) {
+        feedbackBox.classList.add('bg-error/10', 'text-error', 'border-error/30');
+      } else {
+        feedbackBox.classList.add('bg-success/10', 'text-success', 'border-success/30');
+      }
+      feedbackBox.textContent = message;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Toggle Status (Publish / Draft)
+    document.querySelectorAll('[data-action="toggle-status"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.getAttribute('data-id'));
+        const targetStatus = btn.getAttribute('data-target-status');
+        if (!id || !targetStatus) return;
+
+        try {
+          const res = await fetch('/api/admin/scores', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, status: targetStatus }),
+          });
+
+          const data = (await res.json()) as { success?: boolean; message?: string; error?: string };
+          if (!res.ok || !data.success) {
+            showFeedback(data.error || 'Gagal mengubah status.', true);
+          } else {
+            showFeedback(data.message || 'Status berhasil diubah.');
+            setTimeout(() => window.location.reload(), 1000);
+          }
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Terjadi kesalahan jaringan.';
+          showFeedback(msg, true);
+        }
+      });
+    });
+
+    // Soft delete / archive
+    document.querySelectorAll('[data-action="delete"]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.getAttribute('data-id'));
+        const title = btn.getAttribute('data-title');
+        if (!id) return;
+
+        if (!confirm(`Apakah Anda yakin ingin mengarsipkan partitur "${title}"?`)) {
+          return;
+        }
+
+        try {
+          const res = await fetch(`/api/admin/scores?id=${id}`, {
+            method: 'DELETE',
+          });
+
+          const data = (await res.json()) as { success?: boolean; message?: string; error?: string };
+          if (!res.ok || !data.success) {
+            showFeedback(data.error || 'Gagal mengarsipkan partitur.', true);
+          } else {
+            showFeedback(data.message || 'Partitur berhasil diarsipkan.');
+            setTimeout(() => window.location.reload(), 1000);
+          }
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Terjadi kesalahan jaringan.';
+          showFeedback(msg, true);
+        }
+      });
+    });
+  </script>
+</AdminLayout>

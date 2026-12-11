@@ -1,0 +1,34 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface StepItem {
+  label: string;
+  active?: boolean;
+  completed?: boolean;
+}
+
+export interface Props extends HTMLAttributes<'ul'> {
+  steps: StepItem[];
+}
+
+const {
+  steps,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<ul class:list={['steps steps-vertical sm:steps-horizontal w-full text-caption', className]} {...rest}>
+  {
+    steps.map((step) => (
+      <li
+        class:list={[
+          'step font-sans',
+          (step.completed || step.active) && 'step-primary font-semibold',
+        ]}
+      >
+        {step.label}
+      </li>
+    ))
+  }
+</ul>

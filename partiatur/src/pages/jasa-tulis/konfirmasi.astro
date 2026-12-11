@@ -1,0 +1,191 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import StatusBadge from '../../modules/shared/ui/StatusBadge.astro';
+import Alert from '../../modules/shared/ui/Alert.astro';
+import { getDb } from '../../modules/shared/db/client';
+import { transcriptionRequests } from '../../modules/shared/db/schema';
+import { eq } from 'drizzle-orm';
+import { SERVICE_LABELS, type ServiceType } from '../../modules/services/jasa.service';
+import { formatDateTime } from '../../modules/shared/lib/format';
+import { env } from 'cloudflare:workers';
+import {
+  Check,
+  AlertTriangle,
+  MessageCircle,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const requestCode = (Astro.url.searchParams.get('code') || '').trim();
+
+let requestItem: typeof transcriptionRequests.$inferSelect | null = null;
+let errorMessage: string | null = null;
+
+if (!requestCode) {
+  return Astro.redirect('/jasa-tulis');
+}
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+    const rows = await db
+      .select()
+      .from(transcriptionRequests)
+      .where(eq(transcriptionRequests.requestCode, requestCode))
+      .limit(1);
+    requestItem = rows[0] || null;
+  } catch (err: unknown) {
+    errorMessage = err instanceof Error ? err.message : 'Gagal memuat permohonan jasa.';
+  }
+}
+
+const whatsappNumber = env?.WHATSAPP_SUPPORT_NUMBER || '6281234567890';
+const waTemplate = requestItem
+  ? `Halo Admin Partiatur, saya telah mengajukan permohonan jasa notasi dengan kode ${requestItem.requestCode} atas nama ${requestItem.clientName}. Mohon informasinya untuk estimasi biaya dan waktu pengerjaan.`
+  : `Halo Admin Partiatur, saya ingin menanyakan permohonan jasa dengan kode ${requestCode}.`;
+
+const waChatUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waTemplate)}`;
+
+let attachmentList: string[] = [];
+if (requestItem?.attachmentPaths) {
+  try {
+    attachmentList = JSON.parse(requestItem.attachmentPaths);
+  } catch {
+    attachmentList = [];
+  }
+}
+
+const serviceLabel = requestItem ? SERVICE_LABELS[requestItem.serviceType as ServiceType] || requestItem.serviceType : '';
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Jasa Notasi', href: '/jasa-tulis' },
+  { label: requestCode },
+];
+---
+
+<BaseLayout
+  title={`Permohonan Jasa ${requestCode} Diterima | Partiatur`}
+  description="Konfirmasi pengajuan jasa penulisan notasi dan aransemen musik liturgi Katolik."
+  noIndex={true}
+>
+  <div class="max-w-2xl mx-auto space-y-6 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    {errorMessage && (
+      <Alert variant="error" title="Kendala Sistem">
+        {errorMessage}
+      </Alert>
+    )}
+
+    {!requestItem ? (
+      <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-8 text-center space-y-4 shadow-sm">
+        <div class="w-14 h-14 rounded-full bg-error/15 text-error flex items-center justify-center mx-auto">
+          <AlertTriangle class="w-7 h-7 stroke-[2]" />
+        </div>
+        <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+          Permohonan Tidak Ditemukan
+        </h1>
+        <p class="text-caption text-base-content/75 max-w-md mx-auto leading-relaxed">
+          Kode permohonan <strong class="font-mono text-base-content">{requestCode}</strong> tidak terdaftar dalam sistem kami.
+        </p>
+        <div class="pt-2">
+          <a href="/jasa-tulis/pesan" class="btn btn-primary min-h-[44px] px-6 rounded-[var(--radius-field)] text-caption font-semibold">
+            Buat Permohonan Baru
+          </a>
+        </div>
+      </div>
+    ) : (
+      <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-6 sm:p-10 shadow-sm space-y-8">
+        <!-- Success Banner -->
+        <div class="text-center space-y-3">
+          <div class="w-14 h-14 rounded-full bg-success/15 text-success flex items-center justify-center mx-auto">
+            <Check class="w-7 h-7 stroke-[2.5]" />
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-base-200 border border-ink text-caption font-semibold text-primary">
+            <span>Permohonan Berhasil Diterima</span>
+          </div>
+          <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+            Terima Kasih, {requestItem.clientName}!
+          </h1>
+          <p class="text-caption text-base-content/75 max-w-md mx-auto leading-relaxed font-sans">
+            Materi lagu Anda telah tersimpan dengan aman di server kami. Tim musisi liturgi kami sedang meninjau berkas yang dilampirkan.
+          </p>
+        </div>
+
+        <!-- Request Details Card -->
+        <div class="p-6 rounded-[var(--radius-box)] bg-base-200/70 border border-ink space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-ink pb-4">
+            <div>
+              <div class="text-caption uppercase tracking-wider text-base-content/60 font-semibold">
+                Kode Permohonan
+              </div>
+              <div class="font-serif-liturgical text-h3 font-bold font-tabular text-primary mt-0.5">
+                {requestItem.requestCode}
+              </div>
+            </div>
+            <div>
+              <StatusBadge type="service" status={requestItem.status} class="text-caption px-3 py-1" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-caption">
+            <div class="p-3 bg-base-100 rounded-[var(--radius-field)] border border-ink">
+              <span class="text-base-content/60 block">Layanan:</span>
+              <strong class="text-base-content font-semibold">{serviceLabel}</strong>
+            </div>
+            <div class="p-3 bg-base-100 rounded-[var(--radius-field)] border border-ink">
+              <span class="text-base-content/60 block">Nomor WhatsApp:</span>
+              <strong class="text-base-content font-mono font-semibold">{requestItem.clientWhatsapp}</strong>
+            </div>
+            <div class="p-3 bg-base-100 rounded-[var(--radius-field)] border border-ink">
+              <span class="text-base-content/60 block">Jumlah Lampiran:</span>
+              <strong class="text-base-content font-semibold font-tabular">{attachmentList.length} Berkas</strong>
+            </div>
+            <div class="p-3 bg-base-100 rounded-[var(--radius-field)] border border-ink">
+              <span class="text-base-content/60 block">Waktu Pengajuan:</span>
+              <strong class="text-base-content font-semibold">{formatDateTime(requestItem.createdAt)}</strong>
+            </div>
+          </div>
+
+          {requestItem.notes && (
+            <div class="pt-2 border-t border-ink text-caption space-y-1">
+              <span class="text-base-content/60 block">Catatan Kebutuhan:</span>
+              <p class="text-base-content/85 italic bg-base-100 p-3.5 rounded-[var(--radius-field)] border border-ink">
+                "{requestItem.notes}"
+              </p>
+            </div>
+          )}
+        </div>
+
+        <!-- WhatsApp Direct Contact CTA -->
+        <div class="space-y-3 text-center">
+          <div class="text-caption text-base-content/75 font-medium">
+            Ingin konfirmasi lebih cepat atau mengirimkan berkas tambahan?
+          </div>
+          <a
+            href={waChatUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary w-full min-h-[48px] rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center justify-center gap-2 shadow-xs"
+          >
+            <MessageCircle class="w-4 h-4 stroke-[1.75]" />
+            <span>Hubungi Admin via WhatsApp ({whatsappNumber})</span>
+          </a>
+          <p class="text-caption text-base-content/60">
+            Pesan WhatsApp otomatis menyertakan kode permohonan <strong>{requestItem.requestCode}</strong>.
+          </p>
+        </div>
+
+        <!-- Steps Timeline Info -->
+        <div class="border-t border-ink pt-6 text-caption text-base-content/75 space-y-2 font-sans">
+          <div class="font-serif-liturgical font-bold text-body text-base-content">Langkah Selanjutnya:</div>
+          <p>1. Admin memeriksa kelayakan materi dan menghitung estimasi biaya dalam 1x24 jam.</p>
+          <p>2. Anda menerima rincian penawaran resmi dan estimasi pengerjaan via WhatsApp.</p>
+          <p>3. Pengerjaan dimulai setelah konfirmasi uang muka (DP 50%).</p>
+        </div>
+      </div>
+    )}
+  </div>
+</BaseLayout>

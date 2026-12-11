@@ -1,0 +1,45 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'span'> {
+  variant?: 'neutral' | 'primary' | 'secondary' | 'accent' | 'info' | 'success' | 'warning' | 'error' | 'outline' | 'ghost';
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const {
+  variant = 'neutral',
+  size = 'md',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const variantClasses: Record<string, string> = {
+  neutral: 'bg-neutral text-neutral-content border-ink',
+  primary: 'bg-primary text-primary-content border-ink',
+  secondary: 'bg-secondary text-secondary-content border-ink',
+  accent: 'bg-accent text-accent-content border-ink',
+  info: 'bg-info text-info-content border-ink',
+  success: 'bg-success text-success-content border-ink',
+  warning: 'bg-warning text-warning-content border-ink',
+  error: 'bg-error text-error-content border-ink',
+  outline: 'bg-base-100 text-base-content border-ink',
+  ghost: 'bg-base-200 text-base-content border-ink',
+};
+
+const sizeClasses: Record<string, string> = {
+  sm: 'text-badge py-0.5 px-2',
+  md: 'text-caption py-1 px-2.5',
+  lg: 'text-body py-1.5 px-3',
+};
+
+const classes = [
+  'font-editorial-mono font-semibold border inline-flex items-center gap-1',
+  variantClasses[variant] || variantClasses.neutral,
+  sizeClasses[size] || sizeClasses.md,
+  className,
+];
+---
+
+<span class:list={classes} {...rest}>
+  <slot />
+</span>

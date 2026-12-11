@@ -1,0 +1,107 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { Search, SlidersHorizontal } from 'lucide-astro';
+import { SONG_CATEGORIES, NOTATION_FORMATS } from '../catalog.service';
+
+export interface Props extends HTMLAttributes<'form'> {
+  searchQuery?: string;
+  selectedCategory?: string;
+  selectedFormat?: string;
+  selectedStatus?: string;
+  actionUrl?: string;
+}
+
+const {
+  searchQuery = '',
+  selectedCategory = '',
+  selectedFormat = '',
+  selectedStatus = 'all',
+  actionUrl = '/katalog',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const categories = [
+  { value: '', label: 'Semua Kategori' },
+  ...SONG_CATEGORIES.map((c) => ({ value: c.id, label: c.label })),
+];
+
+const formats = [
+  { value: '', label: 'Semua Format' },
+  ...NOTATION_FORMATS.map((f) => ({ value: f.id, label: f.label })),
+];
+---
+
+<form
+  action={actionUrl}
+  method="GET"
+  class:list={[
+    'bg-banner border border-ink p-3 sm:p-4 flex flex-col md:flex-row items-center gap-3',
+    className,
+  ]}
+  {...rest}
+>
+  {/* Input Pencarian Berbingkai Tegas */}
+  <div class="relative w-full md:flex-1">
+    <Search class="w-4 h-4 stroke-[2] absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content pointer-events-none" />
+    <input
+      type="search"
+      name="q"
+      value={searchQuery}
+      placeholder="Cari judul lagu, komposer, atau bait..."
+      class="input input-sm w-full h-11 pl-10 border border-ink bg-base-100 font-editorial-mono text-caption text-base-content placeholder:text-base-content/60 focus:outline-hidden"
+    />
+  </div>
+
+  {/* Select Kategori */}
+  <div class="w-full md:w-44 shrink-0">
+    <select
+      name="kategori"
+      aria-label="Filter kategori lagu"
+      class="select select-sm w-full h-11 border border-ink bg-base-100 font-editorial-mono text-caption text-base-content focus:outline-hidden"
+    >
+      {categories.map((c) => (
+        <option value={c.value} selected={selectedCategory === c.value}>
+          {c.label}
+        </option>
+      ))}
+    </select>
+  </div>
+
+  {/* Select Format Notasi */}
+  <div class="w-full md:w-44 shrink-0">
+    <select
+      name="format"
+      aria-label="Filter format notasi"
+      class="select select-sm w-full h-11 border border-ink bg-base-100 font-editorial-mono text-caption text-base-content focus:outline-hidden"
+    >
+      {formats.map((f) => (
+        <option value={f.value} selected={selectedFormat === f.value}>
+          {f.label}
+        </option>
+      ))}
+    </select>
+  </div>
+
+  {/* Select Status Harga */}
+  <div class="w-full md:w-38 shrink-0">
+    <select
+      name="status"
+      aria-label="Filter status harga"
+      class="select select-sm w-full h-11 border border-ink bg-base-100 font-editorial-mono text-caption text-base-content focus:outline-hidden"
+    >
+      <option value="all" selected={selectedStatus === 'all' || !selectedStatus}>Semua Harga</option>
+      <option value="free" selected={selectedStatus === 'free'}>Melodi Gratis</option>
+      <option value="paid" selected={selectedStatus === 'paid'}>Berbayar</option>
+    </select>
+  </div>
+
+  {/* Submit Button */}
+  <button
+    type="submit"
+    class="btn btn-primary btn-sm min-h-[44px] px-5 border border-ink font-editorial-mono text-caption font-bold w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2"
+  >
+    <SlidersHorizontal class="w-4 h-4 stroke-[2]" />
+    <span>Saring</span>
+  </button>
+</form>

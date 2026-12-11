@@ -1,0 +1,499 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import StatCard from "../../modules/admin/components/StatCard.astro";
+import PeriodFilter from "../../modules/admin/components/PeriodFilter.astro";
+import Alert from "../../modules/shared/ui/Alert.astro";
+import { getDb } from "../../modules/shared/db/client";
+import {
+  scores,
+  orders,
+  transcriptionRequests,
+  adminAuditLogs,
+} from "../../modules/shared/db/schema";
+import { desc, count, eq, sum, gte, sql, type InferSelectModel } from "drizzle-orm";
+import { verifyAdminAuth } from "../../modules/auth/access";
+import { env } from "cloudflare:workers";
+import { formatRupiah, formatDateTime } from "../../modules/shared/lib/format";
+import { LITURGICAL_SEASON_MAP } from "../../modules/shared/lib/status";
+import {
+  Music,
+  ShoppingBag,
+  PenTool,
+  Coins,
+  Plus,
+  ArrowRight,
+  ExternalLink,
+  ShieldCheck,
+  ShieldAlert,
+  Flame,
+  Clock,
+} from "lucide-astro";
+
+export const prerender = false;
+
+const auth = await verifyAdminAuth(Astro.request, env || {});
+
+if (!auth.authenticated) {
+  return Astro.redirect('/admin/login');
+}
+
+const rawPeriod = Astro.url.searchParams.get("period") || "30d";
+const normalizedPeriod = rawPeriod.replace("d", "");
+const periodKey = ["7", "30", "90"].includes(normalizedPeriod) ? `${normalizedPeriod}d` : "all";
+
+let dateFilter: Date | undefined;
+if (periodKey !== "all") {
+  const days = parseInt(normalizedPeriod);
+  dateFilter = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+
+let stats = {
+  totalScores: 0,
+  publishedScores: 0,
+  draftScores: 0,
+  totalOrders: 0,
+  pendingOrders: 0,
+  paidOrders: 0,
+  totalServiceRequests: 0,
+  activeServices: 0,
+  revenue: 0,
+  conversionRate: "0.0",
+};
+
+type ScoreItem = InferSelectModel<typeof scores>;
+type AuditLogItem = InferSelectModel<typeof adminAuditLogs>;
+
+interface PopularScoreItem {
+  id: number;
+  title: string;
+  composer: string;
+  slug: string;
+  orderCount: number;
+}
+
+let recentScores: ScoreItem[] = [];
+let recentLogs: AuditLogItem[] = [];
+let popularScores: PopularScoreItem[] = [];
+let errorMessage: string | null = null;
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+
+    // Score counts (all time)
+    const scoreStats = await db
+      .select({
+        status: scores.status,
+        count: count(),
+      })
+      .from(scores)
+      .groupBy(scores.status);
+
+    scoreStats.forEach((s) => {
+      stats.totalScores += s.count;
+      if (s.status === "published") stats.publishedScores = s.count;
+      if (s.status === "draft") stats.draftScores = s.count;
+    });
+
+    // Orders stats
+    let ordersCondition = undefined;
+    if (dateFilter) {
+      ordersCondition = gte(orders.createdAt, dateFilter.toISOString());
+    }
+
+    const orderStatsRows = await db
+      .select({
+        status: orders.paymentStatus,
+        count: count(),
+        revenue: sum(orders.grossAmount),
+      })
+      .from(orders)
+      .where(ordersCondition)
+      .groupBy(orders.paymentStatus);
+
+    orderStatsRows.forEach((r) => {
+      stats.totalOrders += r.count;
+      if (r.status === "pending") stats.pendingOrders = r.count;
+      if (r.status === "paid") {
+        stats.paidOrders = r.count;
+        stats.revenue = Number(r.revenue || 0);
+      }
+    });
+
+    stats.conversionRate =
+      stats.totalOrders > 0
+        ? ((stats.paidOrders / stats.totalOrders) * 100).toFixed(1)
+        : "0.0";
+
+    // Services stats
+    let servicesCondition = undefined;
+    if (dateFilter) {
+      servicesCondition = gte(transcriptionRequests.createdAt, dateFilter.toISOString());
+    }
+
+    const serviceStatsRows = await db
+      .select({
+        status: transcriptionRequests.status,
+        count: count(),
+      })
+      .from(transcriptionRequests)
+      .where(servicesCondition)
+      .groupBy(transcriptionRequests.status);
+
+    serviceStatsRows.forEach((r) => {
+      stats.totalServiceRequests += r.count;
+      if (["review", "quoted", "dp_paid", "in_progress"].includes(r.status)) {
+        stats.activeServices += r.count;
+      }
+    });
+
+    // Recent scores
+    recentScores = await db
+      .select()
+      .from(scores)
+      .orderBy(desc(scores.updatedAt))
+      .limit(5);
+
+    // Popular scores
+    let popularCondition = eq(orders.paymentStatus, "paid");
+    if (dateFilter) {
+      popularCondition = sql`${orders.paymentStatus} = 'paid' AND ${orders.createdAt} >= ${dateFilter.toISOString()}`;
+    }
+
+    popularScores = await db
+      .select({
+        id: scores.id,
+        title: scores.title,
+        composer: scores.composer,
+        slug: scores.slug,
+        orderCount: count(orders.id),
+      })
+      .from(orders)
+      .innerJoin(scores, eq(orders.scoreId, scores.id))
+      .where(popularCondition)
+      .groupBy(scores.id)
+      .orderBy(desc(count(orders.id)))
+      .limit(5);
+
+    // Recent audit logs
+    recentLogs = await db
+      .select()
+      .from(adminAuditLogs)
+      .orderBy(desc(adminAuditLogs.createdAt))
+      .limit(5);
+  } catch (err: unknown) {
+    console.error("Failed to load admin stats:", err);
+    errorMessage = "Gagal memuat data statistik dasbor dari basis data. Silakan coba lagi nanti.";
+  }
+} else {
+  errorMessage = "Binding D1 Database tidak tersedia di lingkungan eksekusi.";
+}
+
+const isBypass = auth.email?.includes("dev") || false;
+---
+
+<AdminLayout
+  title="Ringkasan Dasbor"
+  adminEmail={auth.email}
+  isDevBypass={isBypass}
+  activeNav="dasbor"
+>
+  <div class="space-y-6">
+    {errorMessage && (
+      <Alert variant="error" title="Galat Sistem">
+        {errorMessage}
+      </Alert>
+    )}
+
+    <!-- Top Action & Period Filter Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-6 rounded-[var(--radius-box)] border border-ink shadow-xs">
+      <div>
+        <h1 class="text-h2 font-serif-liturgical font-bold text-base-content">
+          Ringkasan Dasbor Operasional
+        </h1>
+        <p class="text-caption text-base-content/70 mt-1">
+          Pantau status katalog partitur, pesanan QRIS, dan permintaan transkripsi jasa notasi Partiatur.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <PeriodFilter selectedPeriod={periodKey} baseUrl="/admin" />
+
+        <a
+          href="/admin/partitur/tambah"
+          class="btn btn-primary btn-sm min-h-[44px] px-4 font-semibold text-caption rounded-[var(--radius-field)] inline-flex items-center gap-1.5"
+        >
+          <Plus class="w-4 h-4 stroke-[2]" />
+          <span>Tambah Partitur</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Stat Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <StatCard
+        title="Total Partitur"
+        value={stats.totalScores}
+        desc={`${stats.publishedScores} terbit • ${stats.draftScores} draf`}
+      >
+        <Music slot="icon" class="w-5 h-5 stroke-[1.75]" />
+      </StatCard>
+
+      <StatCard
+        title="Pendapatan Bersih"
+        value={formatRupiah(stats.revenue)}
+        desc={`Konversi checkout: ${stats.conversionRate}%`}
+      >
+        <Coins slot="icon" class="w-5 h-5 stroke-[1.75]" />
+      </StatCard>
+
+      <StatCard
+        title="Pesanan Pembelian"
+        value={stats.totalOrders}
+        desc={`${stats.paidOrders} lunas • ${stats.pendingOrders} menunggu bayar`}
+      >
+        <ShoppingBag slot="icon" class="w-5 h-5 stroke-[1.75]" />
+      </StatCard>
+
+      <StatCard
+        title="Permintaan Jasa Notasi"
+        value={stats.totalServiceRequests}
+        desc={`${stats.activeServices} sedang aktif/diproses`}
+      >
+        <PenTool slot="icon" class="w-5 h-5 stroke-[1.75]" />
+      </StatCard>
+    </div>
+
+    <!-- Security & Access Banner -->
+    <div class="bg-base-200 rounded-[var(--radius-box)] border border-ink p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <ShieldCheck class="w-5 h-5 text-success stroke-[2] shrink-0" />
+        <div>
+          <span class="text-caption font-semibold text-base-content">
+            Status Keamanan Akses:
+          </span>
+          <span class="text-caption text-base-content/80 ml-1">
+            {isBypass ? "Dev Bypass Aktif (Lokal)" : "Cloudflare Zero Trust Access Terverifikasi"}
+          </span>
+        </div>
+      </div>
+      <div class="text-caption text-base-content/60 font-mono">
+        Sesi: {auth.email}
+      </div>
+    </div>
+
+    <!-- 2 Column Workspace: Recent Scores & Popular / Logs -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left Column: Recent Scores & Popular (2 cols) -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Recent Scores Card -->
+        <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink overflow-hidden shadow-xs">
+          <div class="p-4 sm:p-5 border-b border-ink flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <Music class="w-4 h-4 text-primary stroke-[2]" />
+              <h2 class="text-body font-bold font-serif-liturgical text-base-content">
+                Partitur Terakhir Diperbarui
+              </h2>
+            </div>
+            <a
+              href="/admin/partitur"
+              class="text-caption text-primary font-semibold hover:underline inline-flex items-center gap-1"
+            >
+              <span>Semua Partitur</span>
+              <ArrowRight class="w-3.5 h-3.5 stroke-[2]" />
+            </a>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="table w-full text-caption">
+              <thead>
+                <tr class="border-b border-ink text-base-content/70">
+                  <th>Judul & Komposer</th>
+                  <th>Masa Liturgi</th>
+                  <th>Harga</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentScores.length === 0 ? (
+                  <tr>
+                    <td colspan="5" class="text-center py-8 text-base-content/60">
+                      Belum ada partitur tercatat di basis data.
+                    </td>
+                  </tr>
+                ) : (
+                  recentScores.map((score) => {
+                    const seasonMeta = LITURGICAL_SEASON_MAP[score.liturgicalSeason as keyof typeof LITURGICAL_SEASON_MAP];
+                    return (
+                      <tr class="hover:bg-base-200/50 transition-colors border-b border-ink/40">
+                        <td>
+                          <div class="font-bold text-base-content leading-tight">
+                            {score.title}
+                          </div>
+                          <div class="text-caption text-base-content/60 mt-0.5">
+                            {score.composer}
+                          </div>
+                        </td>
+                        <td>
+                          <span class="badge badge-outline border-ink text-badge font-medium">
+                            {seasonMeta?.name || score.liturgicalSeason}
+                          </span>
+                        </td>
+                        <td>
+                          {score.isFree ? (
+                            <span class="badge badge-success text-badge font-semibold">
+                              Gratis
+                            </span>
+                          ) : (
+                            <span class="font-tabular text-base-content font-medium">
+                              {formatRupiah(score.price)}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {score.status === 'published' ? (
+                            <span class="badge badge-success text-badge font-semibold">
+                              Terbit
+                            </span>
+                          ) : score.status === 'draft' ? (
+                            <span class="badge badge-warning text-badge font-semibold">
+                              Draf
+                            </span>
+                          ) : (
+                            <span class="badge badge-ghost text-badge">
+                              Arsip
+                            </span>
+                          )}
+                        </td>
+                        <td class="text-right">
+                          <div class="inline-flex items-center gap-1">
+                            <a
+                              href={`/admin/partitur/${score.id}`}
+                              class="btn btn-ghost btn-sm min-h-[38px] px-2.5 text-caption font-semibold text-primary"
+                            >
+                              Ubah
+                            </a>
+                            <a
+                              href={`/partitur/${score.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="btn btn-ghost btn-sm min-h-[38px] px-2 text-base-content/60 hover:text-base-content"
+                              aria-label={`Buka halaman publik ${score.title}`}
+                            >
+                              <ExternalLink class="w-3.5 h-3.5 stroke-[1.75]" />
+                            </a>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Popular Scores Card -->
+        <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink overflow-hidden shadow-xs">
+          <div class="p-4 sm:p-5 border-b border-ink flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <Flame class="w-4 h-4 text-warning stroke-[2]" />
+              <h2 class="text-body font-bold font-serif-liturgical text-base-content">
+                Partitur Terpopuler ({periodKey === 'all' ? 'Sepanjang Waktu' : periodKey})
+              </h2>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="table w-full text-caption">
+              <thead>
+                <tr class="border-b border-ink text-base-content/70">
+                  <th>Partitur</th>
+                  <th class="text-right">Jumlah Pesanan Lunas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {popularScores.length === 0 ? (
+                  <tr>
+                    <td colspan="2" class="text-center py-6 text-base-content/60">
+                      Belum ada data penjualan pada periode ini.
+                    </td>
+                  </tr>
+                ) : (
+                  popularScores.map((pop) => (
+                    <tr class="hover:bg-base-200/50 transition-colors border-b border-ink/40">
+                      <td>
+                        <div class="font-bold text-base-content">
+                          {pop.title}
+                        </div>
+                        <div class="text-caption text-base-content/60">
+                          {pop.composer}
+                        </div>
+                      </td>
+                      <td class="text-right">
+                        <span class="badge badge-primary font-bold text-badge px-2.5">
+                          {pop.orderCount} pesanan
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Recent Audit Activity (1 col) -->
+      <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink overflow-hidden shadow-xs flex flex-col">
+        <div class="p-4 sm:p-5 border-b border-ink flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <ShieldAlert class="w-4 h-4 text-primary stroke-[2]" />
+            <h2 class="text-body font-bold font-serif-liturgical text-base-content">
+              Aktivitas Admin Terakhir
+            </h2>
+          </div>
+          <a
+            href="/admin/audit-log"
+            class="text-caption text-primary font-semibold hover:underline inline-flex items-center gap-1"
+          >
+            <span>Semua</span>
+            <ArrowRight class="w-3.5 h-3.5 stroke-[2]" />
+          </a>
+        </div>
+
+        <div class="p-4 divide-y divide-ink/40 flex-1 overflow-y-auto max-h-[460px]">
+          {recentLogs.length === 0 ? (
+            <div class="text-center py-8 text-base-content/60 text-caption">
+              Belum ada catatan log aktivitas admin.
+            </div>
+          ) : (
+            recentLogs.map((log) => (
+              <div class="py-3 first:pt-0 last:pb-0 space-y-1">
+                <div class="flex items-center justify-between text-caption text-base-content/60">
+                  <span class="inline-flex items-center gap-1">
+                    <Clock class="w-3.5 h-3.5 stroke-[1.75]" />
+                    {log.createdAt ? formatDateTime(log.createdAt) : "-"}
+                  </span>
+                  <span class="font-mono text-badge bg-base-200 px-1.5 py-0.5 rounded">
+                    {log.ipAddress || "internal"}
+                  </span>
+                </div>
+                <div class="font-semibold text-base-content text-caption">
+                  {log.action}
+                </div>
+                <div class="text-caption text-base-content/70 truncate" title={log.targetResource || ""}>
+                  {log.targetResource}
+                </div>
+                <div class="text-badge text-base-content/50 truncate font-mono">
+                  Oleh: {log.adminEmail}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+</AdminLayout>

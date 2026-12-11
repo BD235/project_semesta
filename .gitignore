@@ -7,8 +7,11 @@
 docker.env
 .dev.vars
 !.dev.vars.example
+local.properties
 *.pem
 *.key
+*.jks
+*.keystore
 supabase/.temp/
 
 # Dependencies & package stores
@@ -25,6 +28,8 @@ build/
 .astro/
 .svelte-kit/
 .tanstack/
+.wrangler/
+.gradle/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -32,6 +37,15 @@ __pycache__/
 .turbo/
 coverage/
 *.tsbuildinfo
+*.apk
+*.aab
+
+# Media & ML model binaries
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.onnx
 
 # Local databases, logs & OS artifacts
 *.db

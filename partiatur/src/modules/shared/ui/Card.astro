@@ -1,0 +1,35 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  elevated?: boolean;
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  as?: 'div' | 'article' | 'section';
+}
+
+const {
+  elevated = false,
+  padding = 'md',
+  as: Component = 'div',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const paddingClasses = {
+  none: 'p-0',
+  sm: 'p-4',
+  md: 'p-6',
+  lg: 'p-8',
+};
+
+const classes = [
+  'bg-base-100 border border-ink',
+  elevated ? 'shadow-xs' : 'shadow-none',
+  paddingClasses[padding],
+  className,
+];
+---
+
+<Component class:list={classes} {...rest}>
+  <slot />
+</Component>

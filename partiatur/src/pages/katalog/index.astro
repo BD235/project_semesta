@@ -1,0 +1,154 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import SeasonNav from '../../modules/catalog/components/SeasonNav.astro';
+import FilterBar from '../../modules/catalog/components/FilterBar.astro';
+import ScoreCard from '../../modules/catalog/components/ScoreCard.astro';
+import CatalogInspector from '../../modules/catalog/components/CatalogInspector.astro';
+import EmptyState from '../../modules/shared/ui/EmptyState.astro';
+import Alert from '../../modules/shared/ui/Alert.astro';
+import Pagination from '../../modules/shared/ui/Pagination.astro';
+import { getCatalogScores, type CatalogResult } from '../../modules/catalog/catalog.service';
+import { env } from 'cloudflare:workers';
+
+export const prerender = false;
+
+// Edge cache SWR untuk efisiensi kuota D1
+Astro.response.headers.set(
+  'CDN-Cache-Control',
+  'public, s-maxage=300, stale-while-revalidate=3600'
+);
+
+const url = new URL(Astro.request.url);
+const search = url.searchParams.get('q') || '';
+const season = url.searchParams.get('season') || '';
+const category = url.searchParams.get('kategori') || url.searchParams.get('category') || '';
+const format = url.searchParams.get('format') || '';
+const status = ((url.searchParams.get('status') || url.searchParams.get('priceStatus')) as 'all' | 'free' | 'paid') || 'all';
+const pageParam = parseInt(url.searchParams.get('page') || '1', 10);
+const page = isNaN(pageParam) ? 1 : pageParam;
+
+let catalog: CatalogResult = { items: [], total: 0, page: 1, pageSize: 24, totalPages: 1 };
+let error: string | null = null;
+
+if (env?.DB) {
+  try {
+    catalog = await getCatalogScores(env.DB, {
+      search,
+      season,
+      category,
+      format,
+      priceStatus: status,
+      page,
+      pageSize: 24,
+    });
+  } catch (err) {
+    error = err instanceof Error ? err.message : 'Gagal mengambil data katalog';
+  }
+}
+
+const hasActiveFilters = Boolean(search || season || category || format || status !== 'all');
+const firstScore = catalog.items[0] || null;
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Katalog Partitur' },
+];
+---
+
+<BaseLayout
+  title={search ? `Hasil Pencarian "${search}" — Katalog Partitur | Partiatur` : 'Katalog Partitur & Aransemen Musik Liturgi Katolik | Partiatur'}
+  description="Telusuri katalog partitur musik liturgi Katolik lengkap: paduan suara SATB, iringan organ, not balok, dan melodi pokok gratis menurut kalender Gereja."
+>
+  {/* Panel Inspektor Kanan Desktop (Sesuai Gambar 2) */}
+  <CatalogInspector slot="inspector" score={firstScore} />
+
+  <div class="space-y-6 pb-12 font-editorial-mono">
+    <!-- Breadcrumb Navigasi -->
+    <Breadcrumb items={breadcrumbItems} />
+
+    <!-- Page Header -->
+    <div class="space-y-1.5 border-b border-ink pb-4">
+      <h1 class="font-editorial-mono text-h2 sm:text-h1 font-bold text-base-content leading-tight">
+        Katalog Partitur Liturgi
+      </h1>
+      <p class="text-caption text-base-content/80">
+        Saring berdasarkan masa liturgi Katolik, kategori tata perayaan Ekaristi, dan format notasi musik paduan suara.
+      </p>
+    </div>
+
+    <!-- Navigasi Masa Liturgi Tab Bergulir (Sesuai "Categories" Gambar 1, 2 & 5) -->
+    <section aria-label="Navigasi Masa Liturgi">
+      <SeasonNav activeSeason={season} />
+    </section>
+
+    <!-- Bilah Filter & Pencarian Berlatar Kuning Mustard -->
+    <FilterBar
+      searchQuery={search}
+      selectedCategory={category}
+      selectedFormat={format}
+      selectedStatus={status}
+      actionUrl="/katalog"
+    />
+
+    <!-- Status Galat Koneksi -->
+    {error && (
+      <Alert variant="error" title="Kendala Memuat Katalog">
+        {error}
+      </Alert>
+    )}
+
+    <!-- State Kosong: Tidak Ada Hasil Pencarian/Filter -->
+    {catalog.items.length === 0 && !error && (
+      <EmptyState
+        title={hasActiveFilters ? 'Tidak Ada Partitur yang Cocok' : 'Katalog Sedang Dipersiapkan'}
+        description={
+          hasActiveFilters
+            ? 'Coba atur ulang kata kunci pencarian atau sesuaikan pilihan masa liturgi dan format notasi.'
+            : 'Belum ada partitur yang diterbitkan dalam kategori ini.'
+        }
+        actionText={hasActiveFilters ? 'Atur Ulang Filter' : 'Kembali ke Beranda'}
+        actionHref={hasActiveFilters ? '/katalog' : '/'}
+      />
+    )}
+
+    <!-- Daftar Partitur Terkurasi -->
+    {catalog.items.length > 0 && (
+      <section aria-label="Daftar Partitur Musik" class="space-y-6">
+        <div class="flex items-center justify-between text-caption text-base-content/80 border-b border-ink pb-2">
+          <span>Menampilkan <strong>{catalog.items.length}</strong> dari <strong>{catalog.total}</strong> partitur</span>
+          {hasActiveFilters && (
+            <a href="/katalog" class="text-primary-ink font-bold underline">
+              Hapus Semua Filter
+            </a>
+          )}
+        </div>
+
+        {/* Tampilan Mobile (< sm): Baris Editorial Lengkap Sesuai Gambar 5 Tengah */}
+        <div class="sm:hidden divide-y divide-ink">
+          {catalog.items.map((score) => (
+            <ScoreCard score={score} variant="saved" />
+          ))}
+        </div>
+
+        {/* Tampilan Tablet & Desktop (sm+): Kisi Sampul Perpustakaan Sesuai Gambar 1 & 2 */}
+        <div class="hidden sm:grid sm:grid-cols-3 xl:grid-cols-4 gap-5">
+          {catalog.items.map((score) => (
+            <ScoreCard score={score} variant="grid" />
+          ))}
+        </div>
+
+        <!-- Kontrol Paginasi Standar -->
+        {catalog.totalPages > 1 && (
+          <div class="pt-4 flex justify-center">
+            <Pagination
+              currentPage={catalog.page}
+              totalPages={catalog.totalPages}
+              baseUrl="/katalog"
+            />
+          </div>
+        )}
+      </section>
+    )}
+  </div>
+</BaseLayout>

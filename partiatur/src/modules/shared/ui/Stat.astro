@@ -1,0 +1,42 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  title: string;
+  value: string | number;
+  desc?: string;
+}
+
+const {
+  title,
+  value,
+  desc,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div
+  class:list={[
+    'stat bg-base-100 rounded-[var(--radius-box)] border border-ink p-4 sm:p-5',
+    className,
+  ]}
+  {...rest}
+>
+  {Astro.slots.has('figure') && (
+    <div class="stat-figure text-primary">
+      <slot name="figure" />
+    </div>
+  )}
+  <div class="stat-title text-caption text-base-content/70 font-medium">
+    {title}
+  </div>
+  <div class="stat-value text-h2 font-serif-liturgical text-base-content font-bold my-1">
+    {value}
+  </div>
+  {desc && (
+    <div class="stat-desc text-caption text-base-content/60">
+      {desc}
+    </div>
+  )}
+</div>

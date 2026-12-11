@@ -1,0 +1,26 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'table'> {
+  compact?: boolean;
+}
+
+const {
+  compact = false,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div class="overflow-x-auto w-full rounded-[var(--radius-box)] border border-ink bg-base-100">
+  <table
+    class:list={[
+      'table w-full text-caption',
+      compact ? 'table-xs' : 'table-sm sm:table-md',
+      className,
+    ]}
+    {...rest}
+  >
+    <slot />
+  </table>
+</div>

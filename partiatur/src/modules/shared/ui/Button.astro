@@ -1,0 +1,56 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'button'> {
+  variant?: 'primary' | 'secondary' | 'neutral' | 'ghost' | 'outline' | 'link';
+  size?: 'sm' | 'md' | 'lg';
+  fullWidth?: boolean;
+  href?: string;
+  as?: 'button' | 'a';
+}
+
+const {
+  variant = 'primary',
+  size = 'md',
+  fullWidth = false,
+  href,
+  as = href ? 'a' : 'button',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const variantClasses: Record<string, string> = {
+  primary: 'btn-primary border border-ink font-semibold',
+  secondary: 'btn-secondary border border-ink font-semibold',
+  neutral: 'btn-neutral border border-ink font-semibold',
+  ghost: 'btn-ghost',
+  outline: 'btn-outline border border-ink font-semibold',
+  link: 'btn-link',
+};
+
+const sizeClasses: Record<string, string> = {
+  sm: 'btn-sm text-caption min-h-[38px] px-3',
+  md: 'min-h-[44px] px-4 text-caption font-semibold',
+  lg: 'btn-lg min-h-[50px] px-6 text-body font-semibold',
+};
+
+const classes = [
+  'btn font-editorial-mono transition-colors duration-150',
+  variantClasses[variant] || variantClasses.primary,
+  sizeClasses[size] || sizeClasses.md,
+  fullWidth && 'w-full',
+  className,
+];
+---
+
+{
+  as === 'a' ? (
+    <a href={href} class:list={classes} {...rest as HTMLAttributes<'a'>}>
+      <slot />
+    </a>
+  ) : (
+    <button class:list={classes} {...rest as HTMLAttributes<'button'>}>
+      <slot />
+    </button>
+  )
+}

@@ -1,0 +1,68 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { LITURGICAL_SEASON_MAP } from '../../shared/lib/status';
+
+export interface Props extends HTMLAttributes<'nav'> {
+  activeSeason?: string;
+  showHeading?: boolean;
+}
+
+const { activeSeason = '', showHeading = false, class: className, ...rest } = Astro.props;
+
+interface SeasonItem {
+  code: string;
+  label: string;
+  colorHex?: string;
+}
+
+const seasons: SeasonItem[] = [
+  { code: '', label: 'Semua Masa' },
+  ...Object.values(LITURGICAL_SEASON_MAP).map((s) => ({
+    code: s.code,
+    label: s.name,
+    colorHex: s.colorHex,
+  })),
+];
+---
+
+<div class:list={['space-y-2.5', className]}>
+  {showHeading && (
+    <h2 class="font-editorial-mono text-body font-bold text-base-content">
+      Kategori Masa Liturgi
+    </h2>
+  )}
+  <nav
+    aria-label="Filter Masa Liturgi"
+    class="w-full overflow-x-auto no-scrollbar py-1 flex items-center gap-2.5"
+    {...rest}
+  >
+    {
+      seasons.map((s) => {
+        const isActive = activeSeason.toLowerCase() === s.code.toLowerCase();
+        const href = s.code ? `/katalog/${s.code}` : '/katalog';
+
+        return (
+          <a
+            href={href}
+            class:list={[
+              'min-h-[38px] px-4 py-1.5 font-editorial-mono text-caption font-semibold whitespace-nowrap border border-ink transition-colors duration-150 inline-flex items-center gap-2 shrink-0',
+              isActive
+                ? 'bg-primary text-primary-content font-bold'
+                : 'bg-base-100 text-base-content hover:bg-base-200',
+            ]}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            {s.colorHex && (
+              <span
+                class="w-2 h-2 border border-ink shrink-0"
+                style={`background-color: ${s.colorHex};`}
+                aria-hidden="true"
+              />
+            )}
+            <span>{s.label}</span>
+          </a>
+        );
+      })
+    }
+  </nav>
+</div>

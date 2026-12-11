@@ -1,0 +1,50 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { AlertCircle, CheckCircle2, AlertTriangle, Info } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'div'> {
+  variant?: 'info' | 'success' | 'warning' | 'error';
+  title?: string;
+}
+
+const {
+  variant = 'info',
+  title,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const variantClasses = {
+  info: 'bg-info text-info-content border-ink',
+  success: 'bg-success text-success-content border-ink',
+  warning: 'bg-warning text-warning-content border-ink',
+  error: 'bg-error text-error-content border-ink',
+};
+
+const icons = {
+  info: Info,
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  error: AlertCircle,
+};
+
+const IconComponent = icons[variant];
+---
+
+<div
+  role="alert"
+  class:list={[
+    'border p-4 flex items-start gap-3 text-caption font-editorial-mono',
+    variantClasses[variant],
+    className,
+  ]}
+  {...rest}
+>
+  <IconComponent class="w-5 h-5 shrink-0 mt-0.5 stroke-[2]" aria-hidden="true" />
+  <div class="flex-1 space-y-0.5">
+    {title && <div class="font-bold">{title}</div>}
+    <div>
+      <slot />
+    </div>
+  </div>
+</div>

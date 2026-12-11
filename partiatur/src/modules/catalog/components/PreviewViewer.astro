@@ -1,0 +1,396 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { formatRupiah, resolveScoreImageUrl } from '../../shared/lib/format';
+import {
+  Lock,
+  ZoomIn,
+  ZoomOut,
+  ShoppingBag,
+  Download,
+  X,
+  Minus,
+  Plus,
+  Music,
+} from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'div'> {
+  coverImagePath?: string | null;
+  previewLockedImagePath?: string | null;
+  title: string;
+  composer?: string;
+  keySignature?: string;
+  pageCount: number;
+  price: number;
+  isFree: boolean;
+  notationFormat: string;
+  mode?: 'all' | 'page-1' | 'locked';
+}
+
+const {
+  coverImagePath,
+  previewLockedImagePath,
+  title,
+  composer = 'Komposer Liturgi',
+  keySignature = 'C',
+  pageCount,
+  price,
+  isFree,
+  notationFormat,
+  mode = 'all',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const formattedPrice = formatRupiah(price, 'Gratis');
+const coverSrc = resolveScoreImageUrl(coverImagePath);
+const lockedSrc = resolveScoreImageUrl(previewLockedImagePath);
+---
+
+<div id="preview-spread" class:list={['space-y-0 relative', className]} {...rest}>
+  {/* ==========================================================================
+      HAMPARAN BUKU PARTITUR 2-HALAMAN (Sesuai Referensi Gambar 3 & Gambar 4)
+      ========================================================================== */}
+  <div class="relative flex items-end gap-3">
+    <div
+      class:list={[
+        'flex-1 bg-base-100 border border-ink grid grid-cols-1 divide-y divide-ink overflow-hidden',
+        mode === 'all' ? 'xl:grid-cols-2 xl:divide-y-0 xl:divide-x' : '',
+      ]}
+    >
+      {/* LEMBAR KIRI: Halaman 01 — Melodi Pokok Jernih */}
+      {mode !== 'locked' && (
+        <div class="p-4 sm:p-6 flex flex-col justify-between bg-base-100 space-y-4">
+          <div class="space-y-1 border-b border-ink pb-3 font-editorial-mono">
+            <div class="flex items-center justify-between text-caption">
+              <span class="font-bold text-base-content">Lembar 01:</span>
+              <span class="px-2 py-0.5 bg-secondary border border-ink text-badge font-bold">
+                Pratinjau Jernih
+              </span>
+            </div>
+            <div class="font-bold text-caption text-base-content">
+              Melodi Pokok & Notasi Halaman Pertama
+            </div>
+          </div>
+
+          <div
+            id="preview-sheet-1"
+            class="preview-container relative w-full aspect-[1/1.414] bg-base-100 border border-ink overflow-hidden transition-transform duration-200 origin-top flex items-center justify-center"
+          >
+            {coverSrc && (
+              <img
+                src={coverSrc}
+                data-score-img
+                alt={`Halaman 1 partitur ${title}`}
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
+                class="w-full h-full object-contain pointer-events-none select-none"
+              />
+            )}
+            <div
+              data-score-fallback
+              class:list={[
+                'w-full h-full items-center justify-center bg-base-200/60 select-none',
+                coverSrc ? 'hidden' : 'flex',
+              ]}
+            >
+              <div class="w-16 h-16 bg-primary border border-ink text-primary-content flex items-center justify-center">
+                <Music class="w-8 h-8 stroke-[2]" />
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 text-center font-editorial-mono text-caption text-base-content/70 font-tabular">
+            01
+          </div>
+        </div>
+      )}
+
+      {/* LEMBAR KANAN: Halaman 02 s/d {pageCount} — Aransemen Terkunci (Destructive Blur) */}
+      {mode !== 'page-1' && (
+        <div class="p-4 sm:p-6 flex flex-col justify-between bg-base-100 space-y-4">
+          <div class="space-y-1 border-b border-ink pb-3 font-editorial-mono">
+            <div class="flex items-center justify-between text-caption">
+              <span class="font-bold text-base-content">
+                Lembar 02–{String(pageCount).padStart(2, '0')}:
+              </span>
+              <span class="px-2 py-0.5 bg-neutral text-neutral-content border border-ink text-badge font-bold inline-flex items-center gap-1">
+                <Lock class="w-3 h-3 stroke-[2]" />
+                <span>Terkunci</span>
+              </span>
+            </div>
+            <div class="font-bold text-caption text-base-content truncate">
+              {title} — Aransemen {notationFormat.replace('_', ' ').toUpperCase()}
+            </div>
+          </div>
+
+          <div
+            id="preview-sheet-locked"
+            class="preview-container relative w-full aspect-[1/1.414] bg-base-100 border border-ink overflow-hidden transition-transform duration-200 origin-top flex items-center justify-center"
+          >
+            {lockedSrc ? (
+              <img
+                src={lockedSrc}
+                data-score-img
+                alt={`Halaman aransemen terkunci partitur ${title}`}
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-contain pointer-events-none select-none filter blur-xs"
+              />
+            ) : (
+              <div class="w-full h-full flex items-center justify-center bg-base-200/60 select-none">
+                <div class="w-16 h-16 bg-primary border border-ink text-primary-content flex items-center justify-center opacity-50">
+                  <Music class="w-8 h-8 stroke-[2]" />
+                </div>
+              </div>
+            )}
+
+            {/* Overlay Curiosity Gap Bergaya Editorial */}
+            <div class="absolute inset-0 bg-base-content/55 backdrop-blur-[2px] flex flex-col items-center justify-center p-5 text-center">
+              <div class="bg-base-100 border border-ink p-5 max-w-xs w-full space-y-3.5 text-base-content shadow-md">
+                <div class="w-10 h-10 bg-secondary border border-ink flex items-center justify-center mx-auto">
+                  <Lock class="w-5 h-5 stroke-[2] text-base-content" />
+                </div>
+
+                <h4 class="font-editorial-mono text-body font-bold text-base-content">
+                  Halaman 2–{pageCount} Terkunci
+                </h4>
+
+                <p class="font-editorial-mono text-caption text-base-content/85 leading-relaxed">
+                  {isFree
+                    ? 'Unduh berkas master PDF secara gratis untuk membuka seluruh halaman tanpa watermark.'
+                    : 'Selesaikan pembayaran QRIS untuk mengunduh master PDF siap cetak tanpa blur.'}
+                </p>
+
+                {isFree ? (
+                  <button
+                    type="button"
+                    class="btn btn-primary w-full min-h-[42px] border border-ink font-editorial-mono text-caption font-bold inline-flex items-center justify-center gap-2"
+                    data-modal-open="free-download-modal"
+                  >
+                    <Download class="w-4 h-4 stroke-[2]" />
+                    <span>Unduh {pageCount} Halaman</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    class="btn btn-primary w-full min-h-[42px] border border-ink font-editorial-mono text-caption font-bold inline-flex items-center justify-center gap-2"
+                    data-modal-open="checkout-modal"
+                  >
+                    <ShoppingBag class="w-4 h-4 stroke-[2]" />
+                    <span>Buka {pageCount} Halaman ({formattedPrice})</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 text-center font-editorial-mono text-caption text-base-content/70 font-tabular">
+            02
+          </div>
+        </div>
+      )}
+    </div>
+
+    {/* TOMBOL ALAT PERSEGI DI TEPI KANAN (Sesuai [▽] [文A] [T] pada Gambar 3 & 4 Tengah) */}
+    {mode !== 'locked' && (
+      <div class="hidden sm:flex flex-col gap-2 shrink-0 pb-2 no-print">
+        <button
+          type="button"
+          id="btn-zoom-out"
+          class="w-10 h-10 bg-base-100 hover:bg-base-200 border border-ink flex items-center justify-center cursor-pointer"
+          title="Perkecil tampilan lembar"
+          aria-label="Perkecil pratinjau"
+        >
+          <ZoomOut class="w-4 h-4 stroke-[1.75]" />
+        </button>
+
+        <button
+          type="button"
+          id="btn-zoom-in"
+          class="w-10 h-10 bg-base-100 hover:bg-base-200 border border-ink flex items-center justify-center cursor-pointer"
+          title="Perbesar tampilan lembar"
+          aria-label="Perbesar pratinjau"
+        >
+          <ZoomIn class="w-4 h-4 stroke-[1.75]" />
+        </button>
+
+        <button
+          type="button"
+          id="btn-toggle-reader-popover"
+          class="w-10 h-10 bg-secondary hover:opacity-90 border border-ink flex items-center justify-center font-serif-liturgical font-bold text-body text-base-content cursor-pointer"
+          title="Pengaturan Skala & Format Lembar"
+          aria-label="Buka pengaturan skala lembar"
+        >
+          T
+        </button>
+      </div>
+    )}
+
+    {/* POPOVER KUNING PENGATURAN SKALA LEMBAR (Sesuai Layar Kanan Gambar 4) */}
+    {mode !== 'locked' && (
+      <div
+        id="reader-settings-popover"
+        class="hidden absolute bottom-20 right-3 z-30 w-72 bg-banner border border-ink p-4 space-y-4 font-editorial-mono shadow-lg no-print"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-caption font-bold text-base-content">Format Notasi</span>
+          <button
+            type="button"
+            id="btn-close-reader-popover"
+            class="w-7 h-7 flex items-center justify-center hover:bg-base-100 border border-transparent hover:border-ink cursor-pointer"
+            aria-label="Tutup pengaturan tampilan"
+          >
+            <X class="w-4 h-4 stroke-[2]" />
+          </button>
+        </div>
+
+        <div class="bg-base-100 border border-ink px-3 py-2 text-caption font-bold text-base-content flex items-center justify-between">
+          <span>PDF Vektor ({notationFormat.toUpperCase()})</span>
+          <span>A4</span>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-caption font-bold text-base-content block">Skala Perbesaran</span>
+          <div class="flex items-stretch bg-base-100 border border-ink h-10">
+            <button
+              type="button"
+              id="btn-pop-zoom-out"
+              class="w-10 border-r border-ink flex items-center justify-center hover:bg-base-200 cursor-pointer"
+              aria-label="Kurangi skala"
+            >
+              <Minus class="w-4 h-4 stroke-[2]" />
+            </button>
+            <div class="flex-1 flex items-center justify-center text-caption font-bold font-tabular">
+              <span id="zoom-label">100%</span>
+            </div>
+            <button
+              type="button"
+              id="btn-pop-zoom-in"
+              class="w-10 border-l border-ink flex items-center justify-center hover:bg-base-200 cursor-pointer"
+              aria-label="Tambah skala"
+            >
+              <Plus class="w-4 h-4 stroke-[2]" />
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="btn-apply-reader-popover"
+          class="btn btn-primary w-full min-h-[40px] border border-ink text-caption font-bold"
+        >
+          Simpan Tampilan
+        </button>
+      </div>
+    )}
+  </div>
+
+  {/* ==========================================================================
+      BILAH AKSI BAWAH ORANYE (Sesuai Bar Oranye di Bawah Lembar pada Gambar 3)
+      ========================================================================== */}
+  {mode !== 'page-1' && (
+    <div class="bg-primary text-primary-content border-x border-b border-ink p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 font-editorial-mono no-print">
+      {/* Info Kiri: Sampul Kecil + Judul + Komposer */}
+      <div class="flex items-center gap-3 min-w-0 w-full sm:w-auto">
+        <div class="w-11 h-11 p-0.5 bg-base-100 border border-ink shrink-0 overflow-hidden flex items-center justify-center relative">
+          {coverSrc && (
+            <img
+              src={coverSrc}
+              data-score-img
+              alt=""
+              class="w-full h-full object-cover object-top"
+            />
+          )}
+          <div
+            data-score-fallback
+            class:list={[
+              'w-full h-full items-center justify-center bg-base-200/60',
+              coverSrc ? 'hidden' : 'flex',
+            ]}
+          >
+            <div class="w-8 h-8 bg-primary border border-ink text-primary-content flex items-center justify-center">
+              <Music class="w-4 h-4 stroke-[2]" />
+            </div>
+          </div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-caption text-primary-content truncate">
+            {title}
+          </div>
+          <div class="text-badge text-primary-content/90 truncate">
+            Oleh: <span class="underline">{composer}</span> | Kunci: <span class="underline">{keySignature}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Indikator Tengah: Halaman & Skala */}
+      <div class="hidden md:flex items-center gap-3 text-caption font-bold">
+        <span class="px-2 py-0.5 bg-base-100 text-base-content border border-ink font-tabular">
+          {pageCount} Hlm A4
+        </span>
+        <span class="font-tabular">{formattedPrice}</span>
+      </div>
+
+      {/* Tombol Aksi Kanan */}
+      <div class="w-full sm:w-auto shrink-0">
+        {isFree ? (
+          <button
+            type="button"
+            data-modal-open="free-download-modal"
+            class="btn bg-base-100 hover:bg-base-200 text-base-content border border-ink btn-sm min-h-[40px] px-4 w-full sm:w-auto font-editorial-mono text-caption font-bold inline-flex items-center justify-center gap-2"
+          >
+            <Download class="w-4 h-4 stroke-[2]" />
+            <span>Unduh PDF Gratis</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-modal-open="checkout-modal"
+            class="btn bg-base-100 hover:bg-base-200 text-base-content border border-ink btn-sm min-h-[40px] px-4 w-full sm:w-auto font-editorial-mono text-caption font-bold inline-flex items-center justify-center gap-2"
+          >
+            <ShoppingBag class="w-4 h-4 stroke-[2]" />
+            <span>Beli Master PDF</span>
+          </button>
+        )}
+      </div>
+    </div>
+  )}
+</div>
+
+<script>
+  let currentZoom = 1;
+  const zoomLabel = document.getElementById('zoom-label');
+  const sheet1 = document.getElementById('preview-sheet-1');
+  const sheetLocked = document.getElementById('preview-sheet-locked');
+  const btnIn = document.getElementById('btn-zoom-in');
+  const btnOut = document.getElementById('btn-zoom-out');
+  const btnPopIn = document.getElementById('btn-pop-zoom-in');
+  const btnPopOut = document.getElementById('btn-pop-zoom-out');
+  const popover = document.getElementById('reader-settings-popover');
+  const btnTogglePop = document.getElementById('btn-toggle-reader-popover');
+  const btnClosePop = document.getElementById('btn-close-reader-popover');
+  const btnApplyPop = document.getElementById('btn-apply-reader-popover');
+
+  function updateZoom(newZoom: number) {
+    currentZoom = Math.min(Math.max(newZoom, 0.8), 1.5);
+    if (zoomLabel) zoomLabel.textContent = `${Math.round(currentZoom * 100)}%`;
+    if (sheet1) sheet1.style.transform = `scale(${currentZoom})`;
+    if (sheetLocked) sheetLocked.style.transform = `scale(${currentZoom})`;
+  }
+
+  btnIn?.addEventListener('click', () => updateZoom(currentZoom + 0.15));
+  btnOut?.addEventListener('click', () => updateZoom(currentZoom - 0.15));
+  btnPopIn?.addEventListener('click', () => updateZoom(currentZoom + 0.15));
+  btnPopOut?.addEventListener('click', () => updateZoom(currentZoom - 0.15));
+
+  btnTogglePop?.addEventListener('click', () => {
+    popover?.classList.toggle('hidden');
+  });
+  btnClosePop?.addEventListener('click', () => {
+    popover?.classList.add('hidden');
+  });
+  btnApplyPop?.addEventListener('click', () => {
+    popover?.classList.add('hidden');
+  });
+</script>

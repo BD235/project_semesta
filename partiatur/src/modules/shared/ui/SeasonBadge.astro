@@ -1,0 +1,43 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { getLiturgicalSeasonMeta } from '../lib/status';
+
+export interface Props extends HTMLAttributes<'span'> {
+  season: string;
+  size?: 'sm' | 'md';
+  showDot?: boolean;
+}
+
+const {
+  season,
+  size = 'md',
+  showDot = true,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const meta = getLiturgicalSeasonMeta(season);
+
+const sizeClasses = {
+  sm: 'text-badge py-0.5 px-2',
+  md: 'text-caption py-1 px-2.5',
+};
+---
+
+<span
+  class:list={[
+    'inline-flex items-center gap-1.5 font-editorial-mono font-semibold border border-ink bg-base-100 text-base-content',
+    sizeClasses[size],
+    className,
+  ]}
+  {...rest}
+>
+  {showDot && (
+    <span
+      class="w-2 h-2 border border-ink shrink-0"
+      style={`background-color: ${meta.colorHex};`}
+      aria-hidden="true"
+    />
+  )}
+  <span>Masa {meta.name}</span>
+</span>

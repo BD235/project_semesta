@@ -1,0 +1,33 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'select'> {
+  size?: 'sm' | 'md' | 'lg';
+  error?: boolean;
+}
+
+const {
+  size = 'md',
+  error = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const sizeClasses = {
+  sm: 'select-sm text-caption h-9',
+  md: 'h-11 text-caption',
+  lg: 'select-lg text-body h-12',
+};
+---
+
+<select
+  class:list={[
+    'select w-full rounded-[var(--radius-field)] border border-ink bg-base-100 text-base-content focus:border-primary focus:outline-hidden',
+    sizeClasses[size],
+    error && 'select-error border-error',
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</select>

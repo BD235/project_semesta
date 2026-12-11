@@ -1,0 +1,423 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import StatusBadge from '../../../modules/shared/ui/StatusBadge.astro';
+import { getDb } from '../../../modules/shared/db/client';
+import { orders, scores } from '../../../modules/shared/db/schema';
+import { desc, count, eq } from 'drizzle-orm';
+import { verifyAdminAuth } from '../../../modules/auth/access';
+import { formatRupiah, formatDate } from '../../../modules/shared/lib/format';
+import { env } from 'cloudflare:workers';
+import {
+  Download,
+  Search,
+  ExternalLink,
+  RotateCcw,
+  Ban,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const auth = await verifyAdminAuth(Astro.request, env || {});
+
+if (!auth.authenticated) {
+  return Astro.redirect('/admin/login');
+}
+
+const statusParam = (Astro.url.searchParams.get('status') || 'all').trim();
+const queryParam = (Astro.url.searchParams.get('q') || '').trim();
+
+interface AdminOrderRow {
+  id: number;
+  orderCode: string;
+  scoreId: number;
+  scoreTitle: string | null;
+  customerEmail: string;
+  customerWhatsapp: string | null;
+  grossAmount: number;
+  paymentStatus: string;
+  paymentMethod: string | null;
+  paymentProvider: string | null;
+  providerTransactionId: string | null;
+  expiresAt: string;
+  paidAt: string | null;
+  refundedAt: string | null;
+  createdAt: string;
+}
+
+let orderList: AdminOrderRow[] = [];
+const stats = {
+  total: 0,
+  paid: 0,
+  pending: 0,
+  expired: 0,
+  refunded: 0,
+};
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+
+    const totalRows = await db.select({ count: count() }).from(orders);
+    stats.total = totalRows[0]?.count || 0;
+
+    const paidRows = await db.select({ count: count() }).from(orders).where(eq(orders.paymentStatus, 'paid'));
+    stats.paid = paidRows[0]?.count || 0;
+
+    const pendingRows = await db.select({ count: count() }).from(orders).where(eq(orders.paymentStatus, 'pending'));
+    stats.pending = pendingRows[0]?.count || 0;
+
+    const expiredRows = await db.select({ count: count() }).from(orders).where(eq(orders.paymentStatus, 'expired'));
+    stats.expired = expiredRows[0]?.count || 0;
+
+    const refundedRows = await db.select({ count: count() }).from(orders).where(eq(orders.paymentStatus, 'refunded'));
+    stats.refunded = refundedRows[0]?.count || 0;
+
+    const rawOrders = await db
+      .select({
+        id: orders.id,
+        orderCode: orders.orderCode,
+        scoreId: orders.scoreId,
+        scoreTitle: scores.title,
+        customerEmail: orders.customerEmail,
+        customerWhatsapp: orders.customerWhatsapp,
+        grossAmount: orders.grossAmount,
+        paymentStatus: orders.paymentStatus,
+        paymentMethod: orders.paymentMethod,
+        paymentProvider: orders.paymentProvider,
+        providerTransactionId: orders.providerTransactionId,
+        expiresAt: orders.expiresAt,
+        paidAt: orders.paidAt,
+        refundedAt: orders.refundedAt,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .leftJoin(scores, eq(orders.scoreId, scores.id))
+      .orderBy(desc(orders.createdAt));
+
+    orderList = rawOrders;
+    if (statusParam && statusParam !== 'all') {
+      orderList = orderList.filter((o) => o.paymentStatus === statusParam);
+    }
+    if (queryParam) {
+      const q = queryParam.toLowerCase();
+      orderList = orderList.filter(
+        (o) =>
+          o.orderCode.toLowerCase().includes(q) ||
+          o.customerEmail.toLowerCase().includes(q) ||
+          (o.customerWhatsapp && o.customerWhatsapp.includes(q)) ||
+          (o.scoreTitle && o.scoreTitle.toLowerCase().includes(q))
+      );
+    }
+  } catch (err) {
+    console.error('Failed to load admin orders:', err);
+  }
+}
+---
+
+<AdminLayout title="Kelola Pesanan & Unduhan" activeNav="pesanan" adminEmail={auth.email}>
+  <div class="space-y-6">
+    <!-- Header Banner -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-6 rounded-[var(--radius-box)] border border-ink shadow-xs">
+      <div>
+        <h1 class="text-h2 font-bold font-serif-liturgical text-base-content">
+          Pengelolaan Pesanan & Hak Unduh
+        </h1>
+        <p class="text-caption text-base-content/70 mt-1">
+          Pantau status transaksi QRIS, terbitkan ulang kuota unduhan bagi pelanggan, dan tandai refund.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a
+          href={`/api/admin/orders?export=csv${statusParam !== 'all' ? `&status=${statusParam}` : ''}${queryParam ? `&q=${encodeURIComponent(queryParam)}` : ''}`}
+          class="btn btn-sm min-h-[40px] px-4 btn-outline border-ink text-caption gap-1.5 rounded-[var(--radius-field)] shadow-xs inline-flex items-center"
+        >
+          <Download class="w-4 h-4 stroke-[1.75]" />
+          <span>Ekspor CSV</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <a
+        href="/admin/pesanan?status=all"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'all'
+            ? 'bg-primary/10 border-primary ring-1 ring-primary'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-base-content/70 uppercase tracking-wider">Total</div>
+        <div class="text-h3 font-bold font-tabular text-base-content mt-0.5">{stats.total}</div>
+      </a>
+
+      <a
+        href="/admin/pesanan?status=paid"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'paid'
+            ? 'bg-success/15 border-success ring-1 ring-success'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-success uppercase tracking-wider">Lunas</div>
+        <div class="text-h3 font-bold font-tabular text-success mt-0.5">{stats.paid}</div>
+      </a>
+
+      <a
+        href="/admin/pesanan?status=pending"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'pending'
+            ? 'bg-warning/15 border-warning ring-1 ring-warning'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-warning uppercase tracking-wider">Pending</div>
+        <div class="text-h3 font-bold font-tabular text-warning mt-0.5">{stats.pending}</div>
+      </a>
+
+      <a
+        href="/admin/pesanan?status=expired"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'expired'
+            ? 'bg-base-200 border-primary ring-1 ring-primary'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-base-content/70 uppercase tracking-wider">Kedaluwarsa</div>
+        <div class="text-h3 font-bold font-tabular text-base-content/80 mt-0.5">{stats.expired}</div>
+      </a>
+
+      <a
+        href="/admin/pesanan?status=refunded"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all col-span-2 sm:col-span-1',
+          statusParam === 'refunded'
+            ? 'bg-error/15 border-error ring-1 ring-error'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-error uppercase tracking-wider">Refund</div>
+        <div class="text-h3 font-bold font-tabular text-error mt-0.5">{stats.refunded}</div>
+      </a>
+    </div>
+
+    <!-- Filter and Search Toolbar -->
+    <div class="bg-base-100 p-4 rounded-[var(--radius-box)] border border-ink flex flex-col sm:flex-row gap-3 items-center justify-between shadow-xs">
+      <form method="GET" class="flex flex-1 w-full sm:w-auto items-center gap-2">
+        <input type="hidden" name="status" value={statusParam} />
+        <div class="relative w-full sm:w-80">
+          <Search class="w-4 h-4 stroke-[1.75] text-base-content/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            name="q"
+            value={queryParam}
+            placeholder="Cari kode pesanan, email, atau judul..."
+            class="input input-sm min-h-[40px] input-bordered w-full pl-9 text-caption bg-base-200/50 border-ink rounded-[var(--radius-field)]"
+          />
+        </div>
+        <button type="submit" class="btn btn-sm min-h-[40px] px-4 btn-primary text-caption font-semibold rounded-[var(--radius-field)]">
+          Filter
+        </button>
+        {queryParam && (
+          <a href={`/admin/pesanan?status=${statusParam}`} class="btn btn-sm min-h-[40px] btn-ghost text-caption rounded-[var(--radius-field)]">
+            Reset
+          </a>
+        )}
+      </form>
+
+      <div class="text-caption text-base-content/70">
+        Menampilkan <strong class="font-tabular">{orderList.length}</strong> transaksi
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink overflow-hidden shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="table w-full text-caption">
+          <thead class="bg-base-200/60 text-base-content/75 border-b border-ink">
+            <tr>
+              <th class="py-3 px-4">Kode Pesanan</th>
+              <th class="py-3 px-4">Partitur</th>
+              <th class="py-3 px-4">Pembeli</th>
+              <th class="py-3 px-4">Nominal</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Tanggal</th>
+              <th class="py-3 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-ink/40">
+            {orderList.length === 0 ? (
+              <tr>
+                <td colspan="7" class="py-10 text-center text-base-content/60">
+                  Tidak ada transaksi yang cocok dengan kriteria pencarian.
+                </td>
+              </tr>
+            ) : (
+              orderList.map((order) => (
+                <tr class="hover:bg-base-200/40 transition-colors">
+                  <!-- Order Code -->
+                  <td class="py-3 px-4 font-mono font-bold text-base-content">
+                    <a
+                      href={`/pesanan/${order.orderCode}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="hover:text-primary hover:underline inline-flex items-center gap-1"
+                      title="Lihat halaman pesanan publik"
+                    >
+                      <span>{order.orderCode}</span>
+                      <ExternalLink class="w-3.5 h-3.5 stroke-[1.75] text-base-content/50" />
+                    </a>
+                  </td>
+
+                  <!-- Score Info -->
+                  <td class="py-3 px-4 max-w-xs">
+                    <div class="font-medium text-base-content truncate" title={order.scoreTitle || 'Partitur'}>
+                      {order.scoreTitle || `Partitur #${order.scoreId}`}
+                    </div>
+                  </td>
+
+                  <!-- Customer Info -->
+                  <td class="py-3 px-4">
+                    <div class="text-base-content">{order.customerEmail}</div>
+                    {order.customerWhatsapp && (
+                      <div class="text-caption text-base-content/60 font-mono">WA: {order.customerWhatsapp}</div>
+                    )}
+                  </td>
+
+                  <!-- Nominal -->
+                  <td class="py-3 px-4 font-mono font-semibold font-tabular text-base-content">
+                    {formatRupiah(order.grossAmount)}
+                  </td>
+
+                  <!-- Status Badge -->
+                  <td class="py-3 px-4">
+                    <StatusBadge type="order" status={order.paymentStatus} />
+                  </td>
+
+                  <!-- Date -->
+                  <td class="py-3 px-4 text-base-content/70 font-tabular whitespace-nowrap">
+                    {formatDate(order.createdAt, true)}
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="py-3 px-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      {order.paymentStatus === 'paid' && (
+                        <>
+                          <button
+                            type="button"
+                            class="btn btn-sm min-h-[36px] px-3 btn-primary text-caption font-semibold rounded-[var(--radius-field)] inline-flex items-center gap-1"
+                            data-order-action="reissue"
+                            data-order-code={order.orderCode}
+                            title="Terbitkan token unduhan baru (5 unduhan, aktif 7 hari) dan kirimkan ke email pembeli"
+                          >
+                            <RotateCcw class="w-3.5 h-3.5 stroke-[2]" />
+                            <span>Reissue Kuota</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-sm min-h-[36px] px-3 btn-outline border-ink text-error hover:bg-error/10 text-caption font-semibold rounded-[var(--radius-field)] inline-flex items-center gap-1"
+                            data-order-action="refund"
+                            data-order-code={order.orderCode}
+                            title="Tandai transaksi sebagai refund dan cabut hak unduh berkas"
+                          >
+                            <Ban class="w-3.5 h-3.5 stroke-[2]" />
+                            <span>Refund</span>
+                          </button>
+                        </>
+                      )}
+                      {order.paymentStatus !== 'paid' && (
+                        <a
+                          href={`/pesanan/${order.orderCode}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="btn btn-sm min-h-[36px] px-3 btn-ghost text-base-content/70 text-caption inline-flex items-center gap-1"
+                        >
+                          <span>Detail</span>
+                          <ExternalLink class="w-3.5 h-3.5 stroke-[1.75]" />
+                        </a>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</AdminLayout>
+
+<script is:inline nonce={Astro.locals.cspNonce}>
+  async function handleReissueQuota(orderCode) {
+    const reason = prompt(`Terbitkan ulang kuota unduh untuk ${orderCode}?\n\nAlasan penerbitan ulang:`, 'Pelanggan melapor berkas belum terunduh / masa aktif habis');
+    if (reason === null) return;
+
+    try {
+      const res = await fetch('/api/admin/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reissue_quota',
+          orderCode,
+          reason,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        alert(data.message);
+        window.location.reload();
+      } else {
+        alert(data.error || 'Gagal menerbitkan ulang kuota.');
+      }
+    } catch (e) {
+      alert('Terjadi kesalahan jaringan.');
+    }
+  }
+
+  async function handleRefund(orderCode) {
+    const confirmRefund = confirm(`PERINGATAN: Apakah Anda yakin ingin menandai pesanan ${orderCode} sebagai REFUND?\n\nHak unduhan master PDF terkait akan dicabut secara permanen.`);
+    if (!confirmRefund) return;
+
+    const reason = prompt('Masukkan alasan refund:', 'Pengembalian dana atas permintaan pembeli');
+    if (reason === null) return;
+
+    try {
+      const res = await fetch('/api/admin/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'refund',
+          orderCode,
+          reason,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        alert(data.message);
+        window.location.reload();
+      } else {
+        alert(data.error || 'Gagal menandai refund.');
+      }
+    } catch (e) {
+      alert('Terjadi kesalahan jaringan.');
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element
+      ? event.target.closest('[data-order-action]')
+      : null;
+    if (!btn) return;
+    const { orderAction, orderCode } = btn.dataset;
+    if (orderAction === 'reissue') handleReissueQuota(orderCode);
+    else if (orderAction === 'refund') handleRefund(orderCode);
+  });
+</script>

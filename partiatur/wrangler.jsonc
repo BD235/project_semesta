@@ -1,0 +1,91 @@
+{
+  "name": "liturginotes",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "liturginotes-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PUBLIC_BUCKET",
+      "bucket_name": "liturginotes-public"
+    },
+    {
+      "binding": "PRIVATE_BUCKET",
+      "bucket_name": "liturginotes-private"
+    }
+  ],
+  "vars": {
+    "ENV": "development",
+    "PUBLIC_SITE_URL": "http://localhost:4321",
+    "PAYMENT_PROVIDER": "mock",
+    "EMAIL_PROVIDER": "mock",
+    "PUBLIC_TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
+    "CF_ACCESS_TEAM_DOMAIN": "https://liturginotes.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "aud-placeholder",
+    "ADMIN_EMAIL": "admin@liturginotes.internal",
+    "PUBLIC_SUPABASE_URL": "",
+    "PUBLIC_SUPABASE_ANON_KEY": ""
+  },
+  "env": {
+    "staging": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "liturginotes-staging-db",
+          "database_id": "STAGING_DB_ID_HERE"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "PUBLIC_BUCKET",
+          "bucket_name": "liturginotes-public-staging"
+        },
+        {
+          "binding": "PRIVATE_BUCKET",
+          "bucket_name": "liturginotes-private-staging"
+        }
+      ],
+      "vars": {
+        "ENV": "staging",
+        "PUBLIC_SITE_URL": "https://staging.liturginotes.com",
+        "PAYMENT_PROVIDER": "midtrans",
+        "EMAIL_PROVIDER": "mock"
+      }
+    },
+    "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "liturginotes-prod-db",
+          "database_id": "PROD_DB_ID_HERE"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "PUBLIC_BUCKET",
+          "bucket_name": "liturginotes-public-prod"
+        },
+        {
+          "binding": "PRIVATE_BUCKET",
+          "bucket_name": "liturginotes-private-prod"
+        }
+      ],
+      "vars": {
+        "ENV": "production",
+        "PUBLIC_SITE_URL": "https://liturginotes.com",
+        "PAYMENT_PROVIDER": "midtrans",
+        "EMAIL_PROVIDER": "resend"
+      }
+    }
+  }
+}

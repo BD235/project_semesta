@@ -1,0 +1,53 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { AlertOctagon, RotateCw } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'div'> {
+  title?: string;
+  message: string;
+  retryHref?: string;
+  retryText?: string;
+}
+
+const {
+  title = 'Terjadi Kendala',
+  message,
+  retryHref,
+  retryText = 'Coba Lagi',
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div
+  role="alert"
+  class:list={[
+    'flex flex-col items-center justify-center text-center p-8 sm:p-12 rounded-[var(--radius-box)] border border-error/30 bg-error/5 text-base-content',
+    className,
+  ]}
+  {...rest}
+>
+  <div class="w-12 h-12 rounded-full bg-error/20 text-error flex items-center justify-center mb-4">
+    <AlertOctagon class="w-6 h-6 stroke-[1.75]" />
+  </div>
+
+  <h3 class="text-h3 font-serif-liturgical text-error font-bold mb-2">
+    {title}
+  </h3>
+
+  <p class="text-caption text-base-content/80 max-w-md mb-6 leading-relaxed">
+    {message}
+  </p>
+
+  <slot />
+
+  {retryHref && (
+    <a
+      href={retryHref}
+      class="btn btn-outline btn-error btn-sm min-h-[44px] px-5 rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center gap-2"
+    >
+      <RotateCw class="w-4 h-4 stroke-[1.75]" />
+      <span>{retryText}</span>
+    </a>
+  )}
+</div>

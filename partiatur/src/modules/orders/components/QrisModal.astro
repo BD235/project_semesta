@@ -1,0 +1,123 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { formatRupiah } from '../../shared/lib/format';
+import { QrCode, Download, Clock, X } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'dialog'> {
+  id?: string;
+  orderCode: string;
+  grossAmount: number;
+  qrisImageUrl?: string;
+  expiresAt?: string;
+}
+
+const {
+  id = 'qris-payment-modal',
+  orderCode,
+  grossAmount,
+  qrisImageUrl,
+  expiresAt,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const formattedAmount = formatRupiah(grossAmount);
+---
+
+<dialog id={id} class="modal modal-bottom sm:modal-middle" {...rest}>
+  <div
+    class:list={[
+      'modal-box bg-base-100 rounded-[var(--radius-box)] border border-ink shadow-xl p-6 sm:p-8 max-w-md text-center space-y-6',
+      className,
+    ]}
+  >
+    {/* Header & Tutup */}
+    <div class="flex items-center justify-between pb-3 border-b border-ink">
+      <div class="flex items-center gap-2 text-caption font-semibold text-primary">
+        <QrCode class="w-4 h-4 stroke-[1.75]" />
+        <span>Pembayaran QRIS Standar</span>
+      </div>
+      <form method="dialog">
+        <button
+          type="submit"
+          class="btn btn-sm btn-circle btn-ghost text-base-content/70 hover:text-base-content min-h-[36px] min-w-[36px]"
+          aria-label="Tutup jendela pembayaran"
+        >
+          <X class="w-4 h-4 stroke-[1.75]" />
+        </button>
+      </form>
+    </div>
+
+    {/* Nominal Besar & Kode Pesanan */}
+    <div class="space-y-1">
+      <div class="text-caption text-base-content/70 font-sans">
+        Total Nominal Pembayaran:
+      </div>
+      <div class="text-3xl sm:text-4xl font-bold font-tabular text-primary font-serif-liturgical tracking-tight">
+        {formattedAmount}
+      </div>
+      <div class="text-caption font-mono font-medium text-base-content/60">
+        Kode: {orderCode}
+      </div>
+    </div>
+
+    {/* Kode QR Dominan */}
+    <div class="flex flex-col items-center justify-center p-4 bg-white rounded-[var(--radius-field)] border border-ink shadow-xs mx-auto max-w-[280px]">
+      {qrisImageUrl ? (
+        <img
+          id="qris-image-element"
+          src={qrisImageUrl}
+          alt={`Kode QRIS Pembayaran ${orderCode}`}
+          class="w-56 h-56 object-contain"
+        />
+      ) : (
+        <div class="w-56 h-56 flex flex-col items-center justify-center text-base-content/40">
+          <QrCode class="w-16 h-16 stroke-1 animate-pulse" />
+          <span class="text-caption mt-2">Memuat QRIS...</span>
+        </div>
+      )}
+
+      {/* Tombol Simpan QR */}
+      {qrisImageUrl && (
+        <a
+          href={qrisImageUrl}
+          download={`QRIS-${orderCode}.svg`}
+          class="btn btn-ghost btn-xs text-caption font-medium text-base-content/70 hover:text-primary mt-2 inline-flex items-center gap-1.5"
+        >
+          <Download class="w-3.5 h-3.5 stroke-[1.75]" />
+          <span>Simpan Gambar QR</span>
+        </a>
+      )}
+    </div>
+
+    {/* Hitung Mundur & Aria-Live Status */}
+    <div class="bg-base-200/80 p-3 rounded-[var(--radius-field)] border border-ink text-caption space-y-1">
+      <div class="flex items-center justify-center gap-2 text-base-content font-medium">
+        <Clock class="w-4 h-4 stroke-[1.75] text-warning" />
+        <span id="qris-countdown-timer">Berlaku selama 15:00 menit</span>
+      </div>
+      <div
+        id="qris-status-announcer"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text-caption text-base-content/70 font-sans"
+      >
+        Menunggu pembayaran dari aplikasi perbankan atau e-wallet Anda...
+      </div>
+    </div>
+
+    {/* Footer Petunjuk */}
+    <div class="text-caption text-base-content/60 space-y-1 text-left border-t border-ink pt-4">
+      <p class="font-semibold text-base-content">Langkah Pembayaran:</p>
+      <ol class="list-decimal list-inside space-y-0.5">
+        <li>Buka aplikasi m-Banking (BCA, Mandiri, BRI, dll) atau e-Wallet (GoPay, OVO, Dana).</li>
+        <li>Pilih menu <strong>Pindai / Scan QRIS</strong> lalu arahkan kamera ke kode di atas.</li>
+        <li>Periksa nominal persis <strong>{formattedAmount}</strong> dan konfirmasi PIN Anda.</li>
+      </ol>
+    </div>
+  </div>
+
+  <form method="dialog" class="modal-backdrop">
+    <button type="submit" aria-label="Tutup">close</button>
+  </form>
+</dialog>

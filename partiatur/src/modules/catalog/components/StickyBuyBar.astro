@@ -1,0 +1,66 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { formatRupiah } from '../../shared/lib/format';
+import { Play, Download } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'aside'> {
+  title: string;
+  composer?: string;
+  price: number;
+  isFree: boolean;
+}
+
+const {
+  title,
+  composer = 'Partitur Liturgi',
+  price,
+  isFree,
+  class: className,
+  ...rest
+} = Astro.props;
+const formattedPrice = formatRupiah(price, 'Gratis');
+---
+
+{/* Bar Lekat Oranye di Atas Navigasi Bawah Mobile (Sesuai Gambar 5 Tengah) */}
+<aside
+  id="sticky-buy-bar"
+  aria-label="Aksi Pembelian Lekat"
+  class:list={[
+    'fixed bottom-16 inset-x-0 z-40 bg-primary text-primary-content border-t border-ink px-4 py-2.5 md:hidden no-print',
+    className,
+  ]}
+  {...rest}
+>
+  <div class="flex items-center justify-between gap-3 max-w-xl mx-auto font-editorial-mono">
+    <div class="min-w-0 flex-1">
+      <div class="text-caption font-bold text-primary-content truncate">
+        {title}
+      </div>
+      <div class="text-badge text-primary-content/90 truncate">
+        Oleh: <span class="underline">{composer}</span> | <strong class="font-tabular">{formattedPrice}</strong>
+      </div>
+    </div>
+
+    <div class="shrink-0">
+      {isFree ? (
+        <button
+          type="button"
+          class="btn bg-base-100 text-base-content border border-ink btn-sm min-h-[38px] px-3.5 font-editorial-mono text-caption font-bold inline-flex items-center gap-1.5"
+          data-modal-open="free-download-modal"
+        >
+          <Download class="w-4 h-4 stroke-[2]" />
+          <span>Unduh</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          class="btn bg-base-100 text-base-content border border-ink btn-sm min-h-[38px] px-3.5 font-editorial-mono text-caption font-bold inline-flex items-center gap-1.5"
+          data-modal-open="checkout-modal"
+        >
+          <Play class="w-4 h-4 stroke-[2]" />
+          <span>Beli</span>
+        </button>
+      )}
+    </div>
+  </div>
+</aside>

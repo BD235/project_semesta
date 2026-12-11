@@ -1,0 +1,41 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { ChevronRight } from 'lucide-astro';
+
+export interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+export interface Props extends HTMLAttributes<'nav'> {
+  items: BreadcrumbItem[];
+}
+
+const {
+  items,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class:list={['font-editorial-mono text-caption text-base-content/75', className]} {...rest}>
+  <ol class="flex items-center gap-1.5 flex-wrap">
+    {items.map((item, index) => {
+      const isLast = index === items.length - 1;
+      return (
+        <li class="inline-flex items-center gap-1.5">
+          {index > 0 && <ChevronRight class="w-3.5 h-3.5 stroke-[2] text-base-content/50 shrink-0" aria-hidden="true" />}
+          {isLast || !item.href ? (
+            <span class="font-bold text-base-content line-clamp-1" aria-current="page">
+              {item.label}
+            </span>
+          ) : (
+            <a href={item.href} class="hover:underline text-base-content/80">
+              {item.label}
+            </a>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</nav>

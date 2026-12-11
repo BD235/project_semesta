@@ -1,0 +1,101 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { ChevronLeft, ChevronRight } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'nav'> {
+  currentPage: number;
+  totalPages: number;
+  baseUrl: string;
+}
+
+const {
+  currentPage,
+  totalPages,
+  baseUrl,
+  class: className,
+  ...rest
+} = Astro.props;
+
+function getPageUrl(p: number): string {
+  const url = new URL(baseUrl, Astro.url.origin || 'https://partiatur.com');
+  for (const [key, val] of Astro.url.searchParams.entries()) {
+    if (key !== 'page' && !url.searchParams.has(key)) {
+      url.searchParams.set(key, val);
+    }
+  }
+  url.searchParams.set('page', String(p));
+  return `${url.pathname}${url.search}`;
+}
+
+const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+---
+
+{
+  totalPages > 1 && (
+    <nav
+      aria-label="Navigasi Halaman"
+      class:list={['flex items-center justify-center gap-1.5 my-6 font-editorial-mono', className]}
+      {...rest}
+    >
+      {currentPage > 1 ? (
+        <a
+          href={getPageUrl(currentPage - 1)}
+          class="btn btn-outline btn-sm min-h-[42px] min-w-[42px] border border-ink text-caption"
+          aria-label="Halaman Sebelumnya"
+        >
+          <ChevronLeft class="w-4 h-4 stroke-[2]" />
+        </a>
+      ) : (
+        <button
+          disabled
+          class="btn btn-outline btn-sm min-h-[42px] min-w-[42px] border border-ink text-caption opacity-40 cursor-not-allowed"
+          aria-label="Halaman Sebelumnya"
+        >
+          <ChevronLeft class="w-4 h-4 stroke-[2]" />
+        </button>
+      )}
+
+      {pages.map((p) => {
+        if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
+          return (
+            <a
+              href={getPageUrl(p)}
+              class:list={[
+                'btn btn-sm min-h-[42px] min-w-[42px] font-tabular text-caption border border-ink',
+                p === currentPage ? 'btn-primary font-bold' : 'btn-outline',
+              ]}
+              aria-current={p === currentPage ? 'page' : undefined}
+            >
+              {p}
+            </a>
+          );
+        } else if (p === currentPage - 2 || p === currentPage + 2) {
+          return (
+            <span class="px-2 text-caption font-bold text-base-content">
+              ...
+            </span>
+          );
+        }
+        return null;
+      })}
+
+      {currentPage < totalPages ? (
+        <a
+          href={getPageUrl(currentPage + 1)}
+          class="btn btn-outline btn-sm min-h-[42px] min-w-[42px] border border-ink text-caption"
+          aria-label="Halaman Selanjutnya"
+        >
+          <ChevronRight class="w-4 h-4 stroke-[2]" />
+        </a>
+      ) : (
+        <button
+          disabled
+          class="btn btn-outline btn-sm min-h-[42px] min-w-[42px] border border-ink text-caption opacity-40 cursor-not-allowed"
+          aria-label="Halaman Selanjutnya"
+        >
+          <ChevronRight class="w-4 h-4 stroke-[2]" />
+        </button>
+      )}
+    </nav>
+  )
+}

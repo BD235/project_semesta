@@ -1,0 +1,72 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { formatDate } from '../../shared/lib/format';
+import { Calendar, ArrowRight } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'article'> {
+  post: {
+    id: string;
+    data: {
+      title: string;
+      description: string;
+      publishDate: Date | string;
+      author?: string;
+      tags?: string[];
+    };
+  };
+}
+
+const { post, class: className, ...rest } = Astro.props;
+const postDate = post.data.publishDate instanceof Date ? post.data.publishDate : new Date(post.data.publishDate);
+---
+
+<article
+  class:list={[
+    'group bg-base-100 border border-ink p-5 transition-colors duration-150 hover:bg-base-200/70 flex flex-col justify-between gap-4 font-editorial-mono',
+    className,
+  ]}
+  {...rest}
+>
+  <div class="space-y-2.5">
+    <div class="flex items-center gap-2 text-caption text-base-content/70">
+      <Calendar class="w-3.5 h-3.5 stroke-[1.75]" />
+      <time datetime={postDate.toISOString()}>
+        {formatDate(postDate)}
+      </time>
+      {post.data.author && (
+        <>
+          <span>•</span>
+          <span class="underline">{post.data.author}</span>
+        </>
+      )}
+    </div>
+
+    <h3 class="font-editorial-mono text-body sm:text-h3 font-bold text-base-content leading-snug group-hover:underline">
+      <a href={`/blog/${post.id}`}>
+        {post.data.title}
+      </a>
+    </h3>
+
+    <p class="text-caption text-base-content/80 line-clamp-3 leading-relaxed">
+      {post.data.description}
+    </p>
+  </div>
+
+  <div class="pt-3 border-t border-ink flex items-center justify-between text-caption">
+    {post.data.tags && post.data.tags.length > 0 ? (
+      <span class="px-2 py-0.5 bg-secondary border border-ink text-badge font-bold uppercase">
+        #{post.data.tags[0]}
+      </span>
+    ) : (
+      <div />
+    )}
+
+    <a
+      href={`/blog/${post.id}`}
+      class="text-caption font-bold text-base-content underline hover:text-primary-ink inline-flex items-center gap-1"
+    >
+      <span>Baca Artikel</span>
+      <ArrowRight class="w-3.5 h-3.5 stroke-[2]" />
+    </a>
+  </div>
+</article>

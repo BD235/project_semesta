@@ -1,0 +1,52 @@
+{
+  "name": "liturginotes",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "dev:force": "astro dev --force",
+    "dev:stop": "astro dev stop",
+    "start": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "check": "astro check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "yes | wrangler d1 migrations apply liturginotes-db --local",
+    "db:seed": "tsx scripts/seed-db.ts && wrangler d1 execute liturginotes-db --local --file=drizzle/seed.sql",
+    "check:design": "tsx scripts/check-design.ts",
+    "check:links": "tsx scripts/check-links.ts",
+    "verify": "pnpm run check:design --strict && pnpm run check:links && pnpm run typecheck && pnpm run test && pnpm run build"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.3.4",
+    "@astrojs/sitemap": "^3.7.4",
+    "@fontsource/source-sans-3": "^5.3.0",
+    "@fontsource/source-serif-4": "^5.3.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.118.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "astro": "^7.3.7",
+    "clsx": "^2.1.1",
+    "daisyui": "^5.7.47",
+    "drizzle-orm": "^0.45.3",
+    "jose": "^6.2.12",
+    "lucide-astro": "^0.556.0",
+    "tailwind-merge": "^3.5.2",
+    "tailwindcss": "^4.3.3",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@cloudflare/workers-types": "^5.20261007.1",
+    "@types/node": "^22.13.14",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.19.4",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.3",
+    "wrangler": "^4.148.0"
+  }
+}

@@ -1,0 +1,821 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import Badge from '../../modules/shared/ui/Badge.astro';
+import SeasonBadge from '../../modules/shared/ui/SeasonBadge.astro';
+import PreviewViewer from '../../modules/catalog/components/PreviewViewer.astro';
+import OfferCard from '../../modules/catalog/components/OfferCard.astro';
+import StickyBuyBar from '../../modules/catalog/components/StickyBuyBar.astro';
+import ScoreCard from '../../modules/catalog/components/ScoreCard.astro';
+import { getScoreBySlug, getRelatedScores } from '../../modules/catalog/catalog.service';
+import { formatRupiah } from '../../modules/shared/lib/format';
+import type { Score } from '../../modules/shared/db/schema';
+import {
+  FileText,
+  ShieldCheck,
+  Check,
+  ArrowRight,
+  Download,
+  Clock,
+  ExternalLink,
+  X,
+} from 'lucide-astro';
+import { env } from 'cloudflare:workers';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+
+if (!slug) {
+  return Astro.redirect('/katalog');
+}
+
+// Edge caching SWR: detail partitur di-cache di CDN
+Astro.response.headers.set(
+  'CDN-Cache-Control',
+  'public, s-maxage=600, stale-while-revalidate=86400'
+);
+
+let score: Score | null = null;
+let relatedScores: Score[] = [];
+
+if (env?.DB) {
+  try {
+    score = await getScoreBySlug(env.DB, slug);
+    if (score) {
+      relatedScores = await getRelatedScores(env.DB, score.slug, score.liturgicalSeason, 4);
+    }
+  } catch (err) {
+    console.error('Gagal memuat data partitur:', err);
+  }
+}
+
+if (!score) {
+  return Astro.rewrite('/404');
+}
+
+// Structured Data Schema.org (US-02.1)
+const schemaData = {
+  '@context': 'https://schema.org',
+  '@type': 'MusicComposition',
+  name: score.title,
+  composer: {
+    '@type': 'Person',
+    name: score.composer,
+  },
+  musicArrangement: score.arranger
+    ? {
+        '@type': 'MusicComposition',
+        name: score.arranger,
+      }
+    : undefined,
+  inLanguage: 'id',
+  genre: 'Catholic Liturgical Music',
+  offers: {
+    '@type': 'Offer',
+    price: score.isFree ? '0' : String(score.price),
+    priceCurrency: 'IDR',
+    availability: 'https://schema.org/InStock',
+    url: Astro.url.href,
+  },
+};
+
+const turnstileSiteKey = env?.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Katalog', href: '/katalog' },
+  {
+    label: `Masa ${score.liturgicalSeason.replace('_', ' ')}`,
+    href: `/katalog/${score.liturgicalSeason}`,
+  },
+  { label: score.title },
+];
+---
+
+<BaseLayout
+  title={`${score.title} — Partitur Koor ${score.liturgicalSeason.toUpperCase()} | Partiatur`}
+  description={`Partitur notasi ${score.notationFormat.toUpperCase()} lagu "${score.title}" karya ${score.composer}. Kunci ${score.keySignature}, ${score.pageCount} halaman. Format PDF A4 siap cetak untuk koor dan perayaan liturgi Katolik.`}
+  canonicalUrl={Astro.url.href}
+  ogImage={score.coverImagePath ? (score.coverImagePath.startsWith('/') ? score.coverImagePath : `/${score.coverImagePath}`) : undefined}
+  rightPanelInitiallyOpen={true}
+>
+  <!-- Schema.org JSON-LD -->
+  <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
+
+  {/* Panel Inspektor Penawaran Kanan Desktop (Sesuai Referensi Gambar 2) */}
+  <div slot="inspector" class="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto">
+    <OfferCard score={score} class="border-0" />
+  </div>
+
+  <div class="space-y-8 pb-20 font-editorial-mono">
+    <!-- Breadcrumb Navigasi -->
+    <Breadcrumb items={breadcrumbItems} />
+
+    <!-- 1. Kartu Penawaran & Spesifikasi di Mobile (< lg, Sesuai Urutan Layar Kiri Gambar 4) -->
+    <div class="block lg:hidden">
+      <OfferCard score={score} />
+    </div>
+
+    <!-- 2. Header Judul & Baris Meta di Desktop (lg+) -->
+    <header class="hidden lg:block space-y-3 border-b border-ink pb-4">
+      <div class="flex items-center gap-2 flex-wrap">
+        <SeasonBadge season={score.liturgicalSeason} />
+        <Badge variant="secondary" size="sm" class="uppercase tracking-wider">
+          {score.songCategory.replace('_', ' ')}
+        </Badge>
+        <Badge variant="outline" size="sm" class="uppercase tracking-wider">
+          {score.notationFormat.replace('_', ' ')}
+        </Badge>
+      </div>
+
+      <div class="flex items-end justify-between gap-4">
+        <div class="space-y-1">
+          <h1 class="font-editorial-mono text-h2 sm:text-h1 font-bold text-base-content leading-tight">
+            {score.title}
+          </h1>
+          <p class="text-caption text-base-content/80">
+            Komposer: <strong class="underline text-base-content">{score.composer}</strong>
+            {score.arranger && (
+              <span>
+                {' '}• Aransemen: <strong class="underline text-base-content">{score.arranger}</strong>
+              </span>
+            )}
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3 text-caption shrink-0">
+          <span class="px-2.5 py-1 bg-base-200 border border-ink font-bold font-tabular">
+            Kunci {score.keySignature}
+          </span>
+          <span class="px-2.5 py-1 bg-base-200 border border-ink font-bold font-tabular">
+            {score.pageCount} Halaman A4
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3. Hamparan Buku Partitur 2-Halaman + Bar Oranye Bawah (Sesuai Referensi Gambar 3 & Gambar 4 Tengah/Kanan) -->
+    <section aria-label="Hamparan Lembar Partitur Musik">
+      <PreviewViewer
+        mode="all"
+        coverImagePath={score.coverImagePath}
+        previewLockedImagePath={score.previewLockedImagePath}
+        title={score.title}
+        composer={score.composer}
+        keySignature={score.keySignature}
+        pageCount={score.pageCount}
+        price={score.price}
+        isFree={score.isFree}
+        notationFormat={score.notationFormat}
+      />
+    </section>
+
+    <!-- 4. Deskripsi Liturgi, Rincian Berkas Master & Lisensi Hak Cipta -->
+    <section class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-4 border-t border-ink">
+      <!-- Kolom Kiri: Catatan Liturgi & Spesifikasi Master -->
+      <div class="md:col-span-7 space-y-4">
+        <h2 class="font-editorial-mono text-h3 font-bold text-base-content flex items-center gap-2">
+          <FileText class="w-5 h-5 stroke-[1.75] text-base-content" />
+          <span>Catatan & Petunjuk Liturgi</span>
+        </h2>
+
+        <div class="text-caption text-base-content/85 leading-relaxed whitespace-pre-line space-y-3">
+          {score.description ? (
+            <p>{score.description}</p>
+          ) : (
+            <p>
+              Partitur ini telah diaransemen sesuai kaidah musik liturgi Katolik dan siap digunakan untuk latihan paduan suara gereja maupun perayaan Ekaristi.
+            </p>
+          )}
+        </div>
+
+        <div class="pt-2 space-y-2.5">
+          <h3 class="font-editorial-mono text-caption font-bold text-base-content uppercase tracking-wider">
+            Spesifikasi Berkas Master PDF:
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 border border-ink divide-y sm:divide-y-0 sm:divide-x divide-ink bg-base-100 text-caption">
+            <div class="p-3.5 space-y-1">
+              <span class="text-base-content/65 block">Format Cetak:</span>
+              <strong class="text-base-content block">PDF Vektor A4 Standar Koor</strong>
+              <span class="text-base-content/65 block pt-2">Sistem Notasi:</span>
+              <strong class="text-base-content block">Notasi {score.notationFormat.replace('_', ' ').toUpperCase()}</strong>
+            </div>
+            <div class="p-3.5 space-y-1">
+              <span class="text-base-content/65 block">Nada Dasar & Halaman:</span>
+              <strong class="text-base-content block">Kunci {score.keySignature} ({score.pageCount} Halaman)</strong>
+              <span class="text-base-content/65 block pt-2">Masa Perayaan:</span>
+              <strong class="text-base-content block">Masa {score.liturgicalSeason.replace('_', ' ')}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan: Hak Cipta, Lisensi & Jasa Transposisi -->
+      <div class="md:col-span-5 space-y-4">
+        <div class="bg-base-200 border border-ink p-5 space-y-3.5">
+          <h2 class="font-editorial-mono text-h3 font-bold text-base-content flex items-center gap-2">
+            <ShieldCheck class="w-5 h-5 stroke-[1.75] text-base-content" />
+            <span>Hak Cipta & Lisensi</span>
+          </h2>
+
+          <div class="space-y-2.5 text-caption text-base-content/85 leading-relaxed">
+            <p class="font-bold text-base-content">
+              {score.copyrightNotice}
+            </p>
+            <p>
+              {score.licenseTerms}
+            </p>
+            <div class="p-3 bg-base-100 border border-ink text-caption text-base-content/80">
+              Hak unduh mencakup penggandaan internal untuk anggota koor dan organis paroki pembeli. Dilarang mengunggah ulang master PDF secara publik.
+            </div>
+            <div class="pt-2 border-t border-ink">
+              <a
+                href="/legal/syarat-ketentuan"
+                class="text-base-content font-bold underline hover:text-primary-ink inline-flex items-center gap-1.5"
+              >
+                <span>Syarat & Ketentuan Lisensi</span>
+                <ExternalLink class="w-3.5 h-3.5 stroke-[1.75]" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-banner border border-ink text-caption text-base-content flex items-center justify-between gap-2">
+          <span class="font-bold">Butuh transposisi kunci nada lain?</span>
+          <a
+            href={`/jasa-tulis?ref=${score.slug}&key=${score.keySignature}`}
+            class="px-3 py-1.5 bg-base-100 border border-ink font-bold hover:bg-primary hover:text-primary-content transition-colors inline-flex items-center gap-1 shrink-0"
+          >
+            <span>Ajukan Jasa</span>
+            <ArrowRight class="w-3.5 h-3.5 stroke-[2]" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Partitur Terkait Satu Masa Liturgi -->
+    {relatedScores && relatedScores.length > 0 && (
+      <section class="pt-6 border-t border-ink space-y-4" aria-labelledby="related-heading">
+        <div class="flex items-baseline justify-between">
+          <h2 id="related-heading" class="font-editorial-mono text-h3 font-bold text-base-content">
+            Partitur Terkait Masa {score.liturgicalSeason.replace('_', ' ')}
+          </h2>
+          <a
+            href={`/katalog/${score.liturgicalSeason}`}
+            class="text-caption font-semibold text-base-content underline hover:text-primary-ink"
+          >
+            selengkapnya
+          </a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {relatedScores.map((relScore) => (
+            <ScoreCard score={relScore} />
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <!-- 6. Bar Pembelian Lekat Bawah di Layar Mobile (Sesuai Bar Oranye Gambar 5 Tengah) -->
+  <StickyBuyBar
+    title={score.title}
+    composer={score.composer}
+    price={score.price}
+    isFree={score.isFree}
+  />
+
+  <!-- 7. Modal Unduh Gratis (US-02.4, Native Dialog Bergaya Editorial Print) -->
+  <dialog id="free-download-modal" class="modal" aria-labelledby="free-modal-title">
+    <div class="modal-box bg-base-100 border border-ink p-0 max-w-md font-editorial-mono">
+      <div class="flex items-center justify-between bg-banner border-b border-ink px-5 py-3.5">
+        <h3 id="free-modal-title" class="font-editorial-mono text-h3 font-bold text-base-content">
+          Unduh Partitur Gratis
+        </h3>
+        <button
+          type="button"
+          class="w-8 h-8 bg-base-100 border border-ink flex items-center justify-center hover:bg-base-200 cursor-pointer"
+          data-modal-close="free-download-modal"
+          aria-label="Tutup modal unduh gratis"
+        >
+          <X class="w-4 h-4 stroke-[2]" />
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <p class="text-caption text-base-content/85 leading-relaxed">
+          Partitur melodi pokok ini bebas diunduh dan dicetak untuk kepentingan peribadatan umat dan paduan suara gereja.
+        </p>
+
+        <form id="free-download-form" class="space-y-4">
+          <input type="hidden" name="scoreSlug" value={score.slug} />
+
+          <div class="form-control">
+            <label class="label cursor-pointer justify-start gap-2.5">
+              <input
+                type="checkbox"
+                name="emailConsent"
+                class="checkbox checkbox-sm border-ink"
+              />
+              <span class="label-text text-caption text-base-content/85">
+                Kirimkan kabar bila tersedia aransemen koor baru untuk partitur ini (opsional)
+              </span>
+            </label>
+          </div>
+
+          <div class="p-3 bg-base-200 border border-ink text-center text-caption text-base-content/80 space-y-2">
+            <span class="inline-flex items-center gap-1.5 font-bold text-success">
+              <ShieldCheck class="w-4 h-4 stroke-[2]" />
+              <span>Verifikasi Keamanan Cloudflare Turnstile</span>
+            </span>
+            <div
+              class="cf-turnstile"
+              data-sitekey={turnstileSiteKey}
+              data-theme="light"
+              data-size="flexible"
+            ></div>
+          </div>
+
+          <div id="free-download-status" class="hidden text-caption py-2" role="status" aria-live="polite"></div>
+
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              class="btn btn-outline btn-sm min-h-[44px] px-4 border border-ink text-caption font-semibold"
+              data-modal-close="free-download-modal"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              id="btn-submit-free"
+              class="btn btn-primary btn-sm min-h-[44px] px-6 border border-ink text-caption font-bold inline-flex items-center gap-2"
+            >
+              <Download class="w-4 h-4 stroke-[2]" />
+              <span>Mulai Mengunduh PDF</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 8. Modal Checkout Instan QRIS (US-04.1..US-04.5, Native Dialog Bergaya Editorial Print) -->
+  <dialog id="checkout-modal" class="modal" aria-labelledby="checkout-modal-title">
+    <div class="modal-box max-w-md bg-base-100 border border-ink p-0 font-editorial-mono shadow-xl">
+      <!-- Modal Header Berlatar Kuning Mustard -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-banner border-b border-ink">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 bg-primary border border-ink text-primary-content font-bold text-caption flex items-center justify-center">
+            QR
+          </div>
+          <h3 id="checkout-modal-title" class="font-editorial-mono text-h3 font-bold text-base-content">
+            Checkout Instan QRIS
+          </h3>
+        </div>
+        <button
+          type="button"
+          class="w-8 h-8 bg-base-100 border border-ink flex items-center justify-center hover:bg-base-200 cursor-pointer"
+          data-modal-close="checkout-modal"
+          aria-label="Tutup modal checkout"
+        >
+          <X class="w-4 h-4 stroke-[2]" />
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- State 1: Formulir Data Pemesan -->
+        <div id="checkout-step-form" class="space-y-4">
+          <div class="p-3.5 bg-base-200 border border-ink text-caption space-y-1.5">
+            <div class="font-bold text-base-content text-body">{score.title}</div>
+            <div class="text-base-content/75">
+              {score.composer} • Format {score.notationFormat.toUpperCase()}
+            </div>
+            <div class="pt-2 border-t border-ink flex justify-between items-center">
+              <span class="text-base-content font-semibold">Total Pembayaran:</span>
+              <span class="text-h3 font-bold font-tabular text-primary-ink">
+                {formatRupiah(score.price)}
+              </span>
+            </div>
+          </div>
+
+          <form id="checkout-form" class="space-y-3.5">
+            <input type="hidden" name="scoreSlug" value={score.slug} />
+
+            <div class="space-y-1">
+              <label for="checkout-email" class="text-caption font-bold text-base-content block">
+                Alamat Email (Wajib untuk pengiriman tautan unduh) *
+              </label>
+              <input
+                type="email"
+                id="checkout-email"
+                name="customerEmail"
+                required
+                placeholder="nama@email.com"
+                class="input w-full text-caption bg-base-100 border border-ink focus:outline-hidden min-h-[44px]"
+              />
+              <p class="text-caption text-base-content/70">
+                Tautan unduhan master PDF aktif selama 7 hari dikirimkan otomatis ke alamat ini.
+              </p>
+            </div>
+
+            <div class="space-y-1">
+              <label for="checkout-whatsapp" class="text-caption font-bold text-base-content block">
+                Nomor WhatsApp (Opsional)
+              </label>
+              <input
+                type="tel"
+                id="checkout-whatsapp"
+                name="customerWhatsapp"
+                placeholder="081234567890"
+                class="input w-full text-caption bg-base-100 border border-ink focus:outline-hidden min-h-[44px]"
+              />
+            </div>
+
+            <div class="p-2.5 bg-base-200 border border-ink text-center text-caption text-base-content/80 space-y-2">
+              <span class="inline-flex items-center gap-1.5 font-bold text-success">
+                <ShieldCheck class="w-4 h-4 stroke-[2]" />
+                <span>Verifikasi Keamanan Cloudflare Turnstile</span>
+              </span>
+              <div
+                class="cf-turnstile"
+                data-sitekey={turnstileSiteKey}
+                data-theme="light"
+                data-size="flexible"
+              ></div>
+            </div>
+
+            <div id="checkout-form-status" class="hidden text-caption py-2" role="status" aria-live="polite"></div>
+
+            <div class="pt-1">
+              <button
+                type="submit"
+                id="btn-submit-checkout"
+                class="btn btn-primary w-full min-h-[48px] border border-ink text-caption font-bold inline-flex items-center justify-center gap-2"
+              >
+                <span>Lanjutkan ke Pembayaran QRIS</span>
+                <ArrowRight class="w-4 h-4 stroke-[2]" />
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- State 2: Tampilan QRIS & Polling Realtime (US-04.2, US-04.4) -->
+        <div id="checkout-step-qris" class="hidden space-y-4 text-center">
+          <div
+            class="inline-flex items-center gap-2 px-3 py-1 bg-secondary border border-ink text-base-content text-caption font-bold"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="w-2 h-2 bg-primary animate-pulse border border-ink"></span>
+            <span>Menunggu Pembayaran QRIS</span>
+          </div>
+
+          <div class="p-4 bg-white border-2 border-ink inline-block">
+            <img
+              id="qris-image-el"
+              src=""
+              alt="Kode QRIS Pembayaran Partiatur"
+              class="w-52 h-52 mx-auto object-contain"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-caption text-base-content/75">Total Tagihan Tepat:</div>
+            <div id="qris-amount-display" class="text-h2 font-bold font-tabular text-primary-ink">
+              {formatRupiah(score.price)}
+            </div>
+            <div class="text-caption text-base-content/80">
+              Kode Pesanan: <strong id="qris-code-display" class="text-base-content">-</strong>
+            </div>
+            <div class="text-caption font-bold text-base-content flex items-center justify-center gap-1.5">
+              <Clock class="w-3.5 h-3.5 stroke-[2] text-error" />
+              <span>Kedaluwarsa dalam: <strong id="qris-countdown" class="font-bold text-error">14:59</strong></span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-center gap-2 pt-1">
+            <a
+              id="btn-download-qris-img"
+              href="#"
+              download="qris-partiatur.svg"
+              class="btn btn-outline btn-sm min-h-[44px] px-4 border border-ink text-caption font-bold inline-flex items-center gap-1.5"
+            >
+              <Download class="w-4 h-4 stroke-[2]" />
+              <span>Simpan QR</span>
+            </a>
+            <button
+              type="button"
+              id="btn-manual-verify"
+              class="btn btn-primary btn-sm min-h-[44px] px-4 border border-ink text-caption font-bold inline-flex items-center gap-1.5"
+            >
+              <Check class="w-4 h-4 stroke-[2]" />
+              <span>Saya Sudah Bayar</span>
+            </button>
+          </div>
+
+          <div class="text-left bg-base-200 p-3.5 border border-ink text-caption text-base-content/85 space-y-1">
+            <div class="font-bold text-base-content">Panduan Pembayaran:</div>
+            <p>1. Buka aplikasi m-Banking (BCA, Mandiri, BRI, dll) atau e-Wallet Anda.</p>
+            <p>2. Pilih menu <strong>Scan / Bayar QRIS</strong>.</p>
+            <p>3. Pindai kode di atas dan selesaikan transaksi.</p>
+          </div>
+        </div>
+
+        <!-- State 3: Pembayaran Berhasil -->
+        <div id="checkout-step-success" class="hidden text-center py-6 space-y-3" role="status" aria-live="assertive">
+          <div class="w-14 h-14 bg-success text-success-content border border-ink flex items-center justify-center mx-auto">
+            <Check class="w-8 h-8 stroke-[2.5]" />
+          </div>
+          <h4 class="text-h3 font-bold text-base-content">
+            Pembayaran Berhasil Dikonfirmasi!
+          </h4>
+          <p class="text-caption text-base-content/80">
+            Mengalihkan Anda ke halaman pengunduhan master PDF...
+          </p>
+        </div>
+
+        <!-- State 4: Batas Waktu Habis -->
+        <div id="checkout-step-expired" class="hidden text-center py-6 space-y-3" role="status" aria-live="assertive">
+          <div class="w-14 h-14 bg-error text-error-content border border-ink flex items-center justify-center mx-auto">
+            <Clock class="w-8 h-8 stroke-[2]" />
+          </div>
+          <h4 class="text-h3 font-bold text-base-content">
+            Waktu Pembayaran Habis
+          </h4>
+          <p class="text-caption text-base-content/80">
+            Batas waktu 15 menit QRIS telah kedaluwarsa. Silakan lakukan pesanan baru.
+          </p>
+          <button
+            type="button"
+            id="btn-retry-checkout"
+            class="btn btn-primary btn-sm min-h-[44px] px-6 border border-ink text-caption font-bold"
+          >
+            Buat Pesanan Baru
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</BaseLayout>
+
+<script>
+  // Logika Interaksi Client Modal Free Download
+  const freeModal = document.getElementById('free-download-modal') as HTMLDialogElement | null;
+  const freeForm = document.getElementById('free-download-form') as HTMLFormElement | null;
+  const freeStatus = document.getElementById('free-download-status');
+
+  freeForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!freeStatus) return;
+
+    freeStatus.classList.remove('hidden', 'text-error', 'text-success');
+    freeStatus.className = 'text-caption py-2 text-base-content/70';
+    freeStatus.textContent = 'Menerbitkan tautan unduhan aman...';
+
+    const formData = new FormData(freeForm);
+    const scoreSlug = formData.get('scoreSlug');
+    const turnstileToken =
+      formData.get('cf-turnstile-response') ||
+      formData.get('turnstileToken') ||
+      '1x00000000000000000000AA';
+    const emailConsent = Boolean(formData.get('emailConsent'));
+
+    try {
+      const res = await fetch('/api/download/free', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreSlug, turnstileToken, emailConsent }),
+      });
+
+      const data = (await res.json()) as { success?: boolean; downloadUrl?: string; filename?: string; error?: string };
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Gagal memproses unduhan gratis.');
+      }
+
+      freeStatus.className = 'text-caption py-2 text-success font-semibold';
+      freeStatus.textContent = 'Unduhan siap! Mulai mengunduh berkas PDF...';
+
+      if (data.downloadUrl) {
+        const a = document.createElement('a');
+        a.href = data.downloadUrl;
+        a.download = data.filename || 'partitur.pdf';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      setTimeout(() => {
+        freeModal?.close();
+      }, 1500);
+    } catch (err: unknown) {
+      freeStatus.className = 'text-caption py-2 text-error font-medium';
+      freeStatus.textContent = err instanceof Error ? err.message : 'Terjadi kesalahan sistem.';
+    }
+  });
+
+  // Logika Modal Checkout Instan QRIS
+  const checkoutModal = document.getElementById('checkout-modal') as HTMLDialogElement | null;
+  const checkoutForm = document.getElementById('checkout-form') as HTMLFormElement | null;
+  const checkoutFormStatus = document.getElementById('checkout-form-status');
+  const btnSubmitCheckout = document.getElementById('btn-submit-checkout') as HTMLButtonElement | null;
+
+  const stepForm = document.getElementById('checkout-step-form');
+  const stepQris = document.getElementById('checkout-step-qris');
+  const stepSuccess = document.getElementById('checkout-step-success');
+  const stepExpired = document.getElementById('checkout-step-expired');
+
+  const qrisImageEl = document.getElementById('qris-image-el') as HTMLImageElement | null;
+  const qrisCodeDisplay = document.getElementById('qris-code-display');
+  const qrisAmountDisplay = document.getElementById('qris-amount-display');
+  const qrisCountdown = document.getElementById('qris-countdown');
+  const btnDownloadQris = document.getElementById('btn-download-qris-img') as HTMLAnchorElement | null;
+  const btnManualVerify = document.getElementById('btn-manual-verify') as HTMLButtonElement | null;
+  const btnRetry = document.getElementById('btn-retry-checkout');
+
+  let activeOrderCode = '';
+  let countdownTimer: number | null = null;
+  let pollInterval: number | null = null;
+
+  function resetCheckoutSteps() {
+    if (countdownTimer) clearInterval(countdownTimer);
+    if (pollInterval) clearInterval(pollInterval);
+    stepForm?.classList.remove('hidden');
+    stepQris?.classList.add('hidden');
+    stepSuccess?.classList.add('hidden');
+    stepExpired?.classList.add('hidden');
+    if (checkoutFormStatus) checkoutFormStatus.classList.add('hidden');
+  }
+
+  btnRetry?.addEventListener('click', () => {
+    resetCheckoutSteps();
+  });
+
+  checkoutModal?.addEventListener('close', () => {
+    resetCheckoutSteps();
+  });
+
+  // Submit Form Checkout (US-04.1)
+  checkoutForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!btnSubmitCheckout || !checkoutFormStatus) return;
+
+    btnSubmitCheckout.disabled = true;
+    btnSubmitCheckout.textContent = 'Membuat Pesanan QRIS...';
+    checkoutFormStatus.classList.remove('hidden', 'text-error', 'text-success');
+    checkoutFormStatus.className = 'text-caption py-2 text-base-content/70';
+    checkoutFormStatus.textContent = 'Menghubungkan ke gerbang pembayaran...';
+
+    const formData = new FormData(checkoutForm);
+    const customerEmail = formData.get('customerEmail');
+    const customerWhatsapp = formData.get('customerWhatsapp');
+    const scoreSlug = formData.get('scoreSlug');
+    const turnstileToken =
+      formData.get('cf-turnstile-response') ||
+      formData.get('turnstileToken') ||
+      '1x00000000000000000000AA';
+
+    try {
+      const res = await fetch('/api/orders/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerEmail, customerWhatsapp, scoreSlug, turnstileToken }),
+      });
+
+      const data = (await res.json()) as {
+        success?: boolean;
+        orderCode?: string;
+        grossAmount?: number;
+        expiresAt?: string;
+        qrisString?: string;
+        qrisImageUrl?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.success || !data.orderCode) {
+        throw new Error(data.error || 'Gagal memulai pesanan.');
+      }
+
+      activeOrderCode = data.orderCode;
+
+      stepForm?.classList.add('hidden');
+      stepQris?.classList.remove('hidden');
+
+      if (qrisCodeDisplay) qrisCodeDisplay.textContent = data.orderCode;
+      if (qrisAmountDisplay && data.grossAmount) {
+        qrisAmountDisplay.textContent = new Intl.NumberFormat('id-ID', {
+          style: 'currency',
+          currency: 'IDR',
+          maximumFractionDigits: 0,
+        }).format(data.grossAmount);
+      }
+
+      if (qrisImageEl && data.qrisImageUrl) {
+        qrisImageEl.src = data.qrisImageUrl;
+        if (btnDownloadQris) {
+          btnDownloadQris.href = data.qrisImageUrl;
+        }
+      }
+
+      startCountdown(data.expiresAt || new Date(Date.now() + 15 * 60 * 1000).toISOString());
+      startPolling(data.orderCode);
+    } catch (err: unknown) {
+      checkoutFormStatus.classList.remove('hidden');
+      checkoutFormStatus.className = 'text-caption py-2 text-error font-medium';
+      checkoutFormStatus.textContent = err instanceof Error ? err.message : 'Terjadi kendala pada transaksi.';
+    } finally {
+      if (btnSubmitCheckout) {
+        btnSubmitCheckout.disabled = false;
+        btnSubmitCheckout.textContent = 'Lanjutkan ke Pembayaran QRIS →';
+      }
+    }
+  });
+
+  function startCountdown(expiresAtIso: string) {
+    if (countdownTimer) clearInterval(countdownTimer);
+    const expireTime = new Date(expiresAtIso).getTime();
+
+    const updateTimer = () => {
+      const remaining = Math.max(0, Math.floor((expireTime - Date.now()) / 1000));
+      const mins = Math.floor(remaining / 60);
+      const secs = remaining % 60;
+      if (qrisCountdown) {
+        qrisCountdown.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      }
+
+      if (remaining <= 0) {
+        if (countdownTimer) clearInterval(countdownTimer);
+        if (pollInterval) clearInterval(pollInterval);
+        stepQris?.classList.add('hidden');
+        stepExpired?.classList.remove('hidden');
+      }
+    };
+
+    updateTimer();
+    countdownTimer = window.setInterval(updateTimer, 1000);
+  }
+
+  function startPolling(orderCode: string) {
+    if (pollInterval) clearInterval(pollInterval);
+
+    pollInterval = window.setInterval(async () => {
+      try {
+        const res = await fetch(`/api/orders/status?code=${orderCode}`);
+        const data = (await res.json()) as { status?: string; downloadToken?: string };
+
+        if (data.status === 'paid') {
+          handlePaymentSuccess(orderCode, data.downloadToken);
+        } else if (data.status === 'expired') {
+          if (pollInterval) clearInterval(pollInterval);
+          if (countdownTimer) clearInterval(countdownTimer);
+          stepQris?.classList.add('hidden');
+          stepExpired?.classList.remove('hidden');
+        }
+      } catch {
+        // Silently tolerate transient network issues during polling
+      }
+    }, 3000);
+  }
+
+  btnManualVerify?.addEventListener('click', async () => {
+    if (!activeOrderCode || !btnManualVerify) return;
+    btnManualVerify.disabled = true;
+    btnManualVerify.textContent = 'Memeriksa...';
+
+    try {
+      const res = await fetch(`/api/orders/status?code=${activeOrderCode}&action=check`);
+      const data = (await res.json()) as { status?: string; downloadToken?: string; message?: string };
+
+      if (data.status === 'paid') {
+        handlePaymentSuccess(activeOrderCode, data.downloadToken);
+      } else {
+        alert(data.message || 'Pembayaran belum terdeteksi. Silakan tunggu beberapa saat lagi.');
+      }
+    } catch (err: unknown) {
+      alert('Gagal menghubungi server verifikasi: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally {
+      if (btnManualVerify) {
+        btnManualVerify.disabled = false;
+        btnManualVerify.textContent = 'Saya Sudah Bayar';
+      }
+    }
+  });
+
+  function handlePaymentSuccess(orderCode: string, downloadToken?: string) {
+    if (pollInterval) clearInterval(pollInterval);
+    if (countdownTimer) clearInterval(countdownTimer);
+
+    stepQris?.classList.add('hidden');
+    stepSuccess?.classList.remove('hidden');
+
+    setTimeout(() => {
+      const targetUrl = downloadToken
+        ? `/pesanan/${orderCode}?token=${downloadToken}`
+        : `/pesanan/${orderCode}`;
+      window.location.href = targetUrl;
+    }, 1500);
+  }
+</script>

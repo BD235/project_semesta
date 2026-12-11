@@ -1,0 +1,515 @@
+---
+import '../assets/app.css';
+import Navbar from '../modules/shared/ui/Navbar.astro';
+import Footer from '../modules/shared/ui/Footer.astro';
+import { env } from 'cloudflare:workers';
+import {
+  Music,
+  Home,
+  LayoutGrid,
+  BookOpen,
+  Download,
+  Bookmark,
+  Settings,
+  Headphones,
+  LogIn,
+  Search,
+  User,
+  X,
+  ArrowLeft,
+} from 'lucide-astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  noIndex?: boolean;
+  isAdmin?: boolean;
+  season?: string;
+  hideRightPanel?: boolean;
+  rightPanelInitiallyOpen?: boolean;
+}
+
+const {
+  title = 'Partiatur — Partitur & Notasi Musik Liturgi Katolik',
+  description = 'Perpustakaan partitur liturgi Katolik terkurasi: melodi pokok gratis, aransemen paduan suara SATB, iringan organ, dan jasa penulisan notasi.',
+  canonicalUrl = Astro.url.href,
+  ogImage = '/og-image.png',
+  noIndex = false,
+  isAdmin = false,
+  hideRightPanel = false,
+  rightPanelInitiallyOpen = false,
+} = Astro.props;
+
+const cfAnalyticsToken = env?.PUBLIC_CF_ANALYTICS_TOKEN;
+const whatsappNumber = env?.WHATSAPP_SUPPORT_NUMBER || '6281234567890';
+const waSupportUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Halo Admin Partiatur, saya membutuhkan bantuan terkait layanan partitur musik liturgi.')}`;
+
+const currentPath = Astro.url.pathname;
+const hasCustomInspector = Astro.slots.has('inspector');
+
+const primaryRailItems = [
+  {
+    href: '/',
+    label: 'Beranda',
+    icon: Home,
+    active: currentPath === '/',
+  },
+  {
+    href: '/katalog',
+    label: 'Katalog',
+    icon: LayoutGrid,
+    active: currentPath.startsWith('/katalog') || currentPath.startsWith('/partitur'),
+  },
+  {
+    href: '/jasa-tulis',
+    label: 'Jasa',
+    icon: BookOpen,
+    active: currentPath.startsWith('/jasa-tulis'),
+  },
+  {
+    href: '/pesanan/pulihkan',
+    label: 'Unduhan',
+    icon: Download,
+    active: currentPath.startsWith('/pesanan'),
+  },
+  {
+    href: '/blog',
+    label: 'Artikel',
+    icon: Bookmark,
+    active: currentPath.startsWith('/blog'),
+  },
+];
+
+const settingsMenuLinks = [
+  { label: 'Katalog Masa Liturgi', href: '/katalog', newTab: false },
+  { label: 'Jasa Transkripsi & SATB', href: '/jasa-tulis', newTab: false },
+  { label: 'Pulihkan Tautan Unduh', href: '/pesanan/pulihkan', newTab: false },
+  { label: 'Panduan & Artikel Koor', href: '/blog', newTab: false },
+  { label: 'Kebijakan Privasi (UU PDP)', href: '/legal/privasi', newTab: false },
+  { label: 'Syarat & Ketentuan Lisensi', href: '/legal/syarat-ketentuan', newTab: false },
+  { label: 'Kebijakan Hak Cipta', href: '/legal/hak-cipta', newTab: false },
+  { label: 'Pemberitahuan Takedown', href: '/legal/takedown', newTab: false },
+  { label: 'Panel Administrasi (Tab Baru)', href: '/admin', newTab: true },
+];
+---
+
+<!doctype html>
+<html lang="id" class="scroll-smooth" data-theme="partiatur-light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Primary Meta Tags -->
+    <title>{title}</title>
+    <meta name="title" content={title} />
+    <meta name="description" content={description} />
+    <meta name="robots" content={noIndex ? 'noindex, nofollow' : 'index, follow'} />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonicalUrl} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <!-- Schema.org JSON-LD -->
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Partiatur',
+        description: description,
+        url: canonicalUrl,
+      })}
+    />
+
+    <!-- Cloudflare Web Analytics (aktif hanya jika token dikonfigurasi) -->
+    {cfAnalyticsToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: cfAnalyticsToken })}
+      ></script>
+    )}
+  </head>
+
+  <body class="min-h-screen bg-canvas-outer text-base-content font-sans antialiased selection:bg-primary/30 selection:text-base-content">
+    <!-- WCAG Skip to Main Content Link -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 px-4 py-2 bg-primary text-primary-content border border-ink font-editorial-mono font-bold"
+    >
+      Lewati ke konten utama
+    </a>
+
+    <!-- Print Only Notice (US-03.4) -->
+    <div class="print-only-notice p-4 text-center border-b border-ink bg-base-100">
+      <p class="font-bold text-lg font-serif-liturgical">Partiatur — Musik Liturgi Katolik</p>
+      <p class="text-caption text-base-content/70">
+        Partitur resmi berbayar dapat diunduh dalam format PDF cetak beresolusi tinggi setelah transaksi lunas.
+      </p>
+    </div>
+
+    <!-- ======================================================================
+         EDITORIAL APPLICATION SHELL (Litverse 3-Zone Grid — Tablet & Desktop)
+         ====================================================================== -->
+    <div class="min-h-screen max-w-[1440px] mx-auto bg-base-100 md:border-x border-ink flex flex-col md:flex-row">
+      <!-- 1. LEFT VERTICAL ICON RAIL SIDEBAR (Tablet & Desktop md+) -->
+      {!isAdmin && (
+        <aside
+          aria-label="Bilah Navigasi Samping"
+          class="hidden md:flex flex-col w-[80px] lg:w-[84px] shrink-0 border-r border-ink bg-base-100 sticky top-0 h-screen z-40 select-none no-print"
+        >
+          <!-- Top Brand Cell -->
+          <div class="h-16 border-b border-ink flex items-center justify-center shrink-0">
+            <a
+              href="/"
+              class="w-10 h-10 bg-primary border border-ink text-primary-content flex items-center justify-center hover:opacity-90 transition-opacity"
+              aria-label="Beranda Partiatur"
+              title="Partiatur — Perpustakaan Musik Liturgi"
+            >
+              <Music class="w-5 h-5 stroke-[2]" />
+            </a>
+          </div>
+
+          <!-- Primary Navigation Items -->
+          <nav aria-label="Menu Utama" class="py-4 flex flex-col items-center gap-3 px-1">
+            {primaryRailItems.map((item) => {
+              const IconComp = item.icon;
+              return (
+                <a
+                  href={item.href}
+                  aria-current={item.active ? 'page' : undefined}
+                  class:list={[
+                    'w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-center transition-colors min-h-[54px]',
+                    item.active
+                      ? 'text-primary-ink font-bold'
+                      : 'text-base-content/80 hover:text-base-content hover:bg-base-200/70',
+                  ]}
+                >
+                  <div
+                    class:list={[
+                      'w-8 h-8 flex items-center justify-center transition-colors',
+                      item.active ? 'bg-primary text-primary-content border border-ink' : '',
+                    ]}
+                  >
+                    <IconComp class="w-4 h-4 stroke-[1.75]" />
+                  </div>
+                  <span class="text-badge font-editorial-mono leading-tight">{item.label}</span>
+                </a>
+              );
+            })}
+          </nav>
+
+          <!-- Bottom System Actions (Settings, Support, Admin) -->
+          <div class="mt-auto py-4 border-t border-ink flex flex-col items-center gap-3 px-1">
+            <button
+              type="button"
+              data-settings-toggle
+              id="rail-settings-btn"
+              class="w-full py-1.5 px-1 flex flex-col items-center justify-center gap-1 text-center text-base-content/80 hover:text-base-content hover:bg-base-200/70 transition-colors cursor-pointer min-h-[50px]"
+              aria-label="Buka pengaturan sistem"
+            >
+              <div class="w-8 h-8 flex items-center justify-center" id="rail-settings-icon-box">
+                <Settings class="w-4 h-4 stroke-[1.75]" />
+              </div>
+              <span class="text-badge font-editorial-mono leading-tight">Pengaturan</span>
+            </button>
+
+            <a
+              href={waSupportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-1.5 px-1 flex flex-col items-center justify-center gap-1 text-center text-base-content/80 hover:text-base-content hover:bg-base-200/70 transition-colors min-h-[50px]"
+            >
+              <div class="w-8 h-8 flex items-center justify-center">
+                <Headphones class="w-4 h-4 stroke-[1.75]" />
+              </div>
+              <span class="text-badge font-editorial-mono leading-tight">Bantuan</span>
+            </a>
+
+            <a
+              href="/admin"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-1.5 px-1 flex flex-col items-center justify-center gap-1 text-center text-base-content/80 hover:text-base-content hover:bg-base-200/70 transition-colors min-h-[50px]"
+            >
+              <div class="w-8 h-8 flex items-center justify-center">
+                <LogIn class="w-4 h-4 stroke-[1.75]" />
+              </div>
+              <span class="text-badge font-editorial-mono leading-tight">Admin</span>
+            </a>
+          </div>
+        </aside>
+      )}
+
+      <!-- 2. RIGHT SIDE OF RAIL: TOP HEADER + WORKSPACE COLUMNS -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Global Header / Navbar -->
+        <Navbar isAdmin={isAdmin} />
+
+        <!-- Workspace Body (Center Main + Right Partitur Bukaan / Settings Column) -->
+        <div class="flex-1 flex flex-col md:flex-row min-w-0">
+          <!-- Center Main Content Column -->
+          <div class="flex-1 flex flex-col justify-between min-w-0">
+            <main
+              id="main-content"
+              class:list={[
+                'flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 py-6',
+                isAdmin ? 'max-w-[1280px]' : 'max-w-[1120px]',
+              ]}
+            >
+              <slot />
+            </main>
+
+            {!isAdmin && <Footer />}
+          </div>
+
+          <!-- 3. RIGHT PARTITUR VIEWER & SETTINGS COLUMN (Tablet & Desktop md+)
+               Hidden by default on Beranda & Katalog; opens when user clicks a partitur or Settings! -->
+          {!isAdmin && !hideRightPanel && (
+            <aside
+              id="desktop-right-column"
+              data-initially-open={rightPanelInitiallyOpen ? 'true' : 'false'}
+              aria-label="Panel Bukaan Partitur & Pengaturan"
+              class:list={[
+                'flex-col w-full md:w-[320px] lg:w-[350px] xl:w-[380px] shrink-0 border-l border-ink bg-base-100 no-print',
+                rightPanelInitiallyOpen ? 'hidden md:flex' : 'hidden',
+              ]}
+            >
+              {/* A. Slot Bukaan Partitur (Partitur yang diklik di Beranda/Katalog atau OfferCard di Detail) */}
+              {hasCustomInspector && (
+                <div id="desktop-inspector-view" class="flex-1 flex flex-col">
+                  <slot name="inspector" />
+                </div>
+              )}
+
+              {/* B. Panel Pengaturan Sistem (Tampil saat tombol Pengaturan di sidebar kiri diklik) */}
+              <div
+                id="desktop-settings-view"
+                class="hidden flex-1 flex-col p-6 sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto"
+              >
+                <div class="flex items-center justify-between pb-4 border-b border-ink">
+                  <h2 class="font-editorial-mono text-h3 font-bold text-base-content">
+                    Pengaturan
+                  </h2>
+                  <button
+                    type="button"
+                    data-settings-close
+                    class="w-8 h-8 flex items-center justify-center hover:bg-base-200 border border-ink cursor-pointer"
+                    aria-label="Tutup panel pengaturan"
+                  >
+                    <X class="w-4 h-4 stroke-[2]" />
+                  </button>
+                </div>
+
+                <!-- Baris Pengaturan Tema & Bahasa -->
+                <div class="divide-y divide-ink border-b border-ink font-editorial-mono text-caption">
+                  <div class="py-3.5 flex items-center justify-between gap-2">
+                    <span class="text-base-content">Bahasa Aplikasi</span>
+                    <span class="font-bold text-base-content">Indonesia (ID)</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-theme-toggle
+                    class="w-full py-3.5 flex items-center justify-between gap-2 text-left hover:pl-1 transition-all cursor-pointer"
+                  >
+                    <span class="text-base-content">Mode Tampilan</span>
+                    <span id="theme-status-label" class="px-2 py-0.5 bg-secondary border border-ink font-bold text-badge">
+                      Kertas Terang
+                    </span>
+                  </button>
+
+                  {settingsMenuLinks.map((item) => (
+                    <a
+                      href={item.href}
+                      target={item.newTab ? '_blank' : undefined}
+                      rel={item.newTab ? 'noopener noreferrer' : undefined}
+                      class="block py-3.5 text-base-content hover:text-primary-ink hover:pl-1.5 transition-all"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+
+                <!-- Tombol Bantuan & Versi (Sesuai Referensi Gambar 1) -->
+                <div class="pt-6 mt-auto space-y-2.5 text-center">
+                  <a
+                    href={waSupportUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-primary w-full min-h-[46px] font-editorial-mono text-caption font-bold flex items-center justify-center"
+                  >
+                    Hubungi Bantuan
+                  </a>
+                  <div class="font-editorial-mono text-caption text-base-content/75">
+                    Partiatur v1.0.2026
+                  </div>
+                </div>
+              </div>
+            </aside>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         4. MOBILE FULL-SCREEN SETTINGS / ACCOUNT DRAWER (< md, Sesuai Gambar 5 Kanan)
+         ====================================================================== -->
+    {!isAdmin && (
+      <div
+        id="mobile-settings-drawer"
+        class="fixed inset-0 z-50 hidden bg-base-100 flex-col md:hidden overflow-y-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Akun & Pengaturan"
+      >
+        <!-- Mobile Drawer Top Bar (3-Cell: Back | Settings | Empty) -->
+        <div class="flex items-stretch h-14 border-b border-ink bg-base-100 shrink-0 sticky top-0 z-10">
+          <button
+            type="button"
+            data-settings-close
+            class="w-14 border-r border-ink flex items-center justify-center shrink-0 hover:bg-base-200 cursor-pointer"
+            aria-label="Tutup pengaturan"
+          >
+            <ArrowLeft class="w-5 h-5 stroke-[1.75]" />
+          </button>
+          <div class="flex-1 px-4 flex items-center justify-center font-editorial-mono text-h3 font-bold">
+            Akun & Pengaturan
+          </div>
+          <div class="w-14" />
+        </div>
+
+        <!-- Mobile Drawer Menu List -->
+        <div class="p-6 flex-1 flex flex-col justify-between">
+          <div class="divide-y divide-ink border-b border-ink font-editorial-mono text-caption">
+            <div class="py-3.5 flex items-center justify-between gap-2">
+              <span class="text-base-content">Bahasa Aplikasi</span>
+              <span class="font-bold text-base-content">Indonesia</span>
+            </div>
+
+            <button
+              type="button"
+              data-theme-toggle
+              class="w-full py-3.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <span class="text-base-content">Mode Tampilan</span>
+              <span class="px-2 py-0.5 bg-secondary border border-ink font-bold text-badge">
+                Ubah Tema
+              </span>
+            </button>
+
+            {settingsMenuLinks.map((item) => (
+              <a
+                href={item.href}
+                target={item.newTab ? '_blank' : undefined}
+                rel={item.newTab ? 'noopener noreferrer' : undefined}
+                class="block py-3.5 text-base-content hover:text-primary-ink font-medium"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+
+          <div class="pt-8 space-y-2.5 text-center">
+            <a
+              href={waSupportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary w-full min-h-[48px] font-editorial-mono text-caption font-bold flex items-center justify-center"
+            >
+              Hubungi Bantuan
+            </a>
+            <div class="font-editorial-mono text-caption text-base-content/75">
+              Partiatur v1.0.2026
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    <!-- ======================================================================
+         5. MOBILE FIXED BOTTOM NAVIGATION BAR (< md, Sesuai Gambar 5)
+         ====================================================================== -->
+    {!isAdmin && (
+      <nav
+        aria-label="Navigasi Bawah Mobile"
+        class="fixed bottom-0 inset-x-0 z-40 h-16 bg-base-100 border-t border-ink grid grid-cols-5 md:hidden no-print"
+      >
+        <a
+          href="/"
+          class:list={[
+            'flex flex-col items-center justify-center gap-1 font-editorial-mono text-badge transition-colors',
+            currentPath === '/' ? 'text-primary-ink font-bold' : 'text-base-content/80',
+          ]}
+        >
+          <Home class="w-4 h-4 stroke-[1.75]" />
+          <span>Beranda</span>
+        </a>
+
+        <a
+          href="/katalog"
+          class:list={[
+            'flex flex-col items-center justify-center gap-1 font-editorial-mono text-badge transition-colors',
+            currentPath.startsWith('/katalog') || currentPath.startsWith('/partitur')
+              ? 'text-primary-ink font-bold'
+              : 'text-base-content/80',
+          ]}
+        >
+          <Search class="w-4 h-4 stroke-[1.75]" />
+          <span>Katalog</span>
+        </a>
+
+        <a
+          href="/jasa-tulis"
+          class:list={[
+            'flex flex-col items-center justify-center gap-1 font-editorial-mono text-badge transition-colors',
+            currentPath.startsWith('/jasa-tulis') ? 'text-primary-ink font-bold' : 'text-base-content/80',
+          ]}
+        >
+          <BookOpen class="w-4 h-4 stroke-[1.75]" />
+          <span>Jasa</span>
+        </a>
+
+        <a
+          href="/pesanan/pulihkan"
+          class:list={[
+            'flex flex-col items-center justify-center gap-1 font-editorial-mono text-badge transition-colors',
+            currentPath.startsWith('/pesanan') ? 'text-primary-ink font-bold' : 'text-base-content/80',
+          ]}
+        >
+          <Bookmark class="w-4 h-4 stroke-[1.75]" />
+          <span>Unduhan</span>
+        </a>
+
+        <button
+          type="button"
+          data-settings-toggle
+          class="flex flex-col items-center justify-center gap-1 font-editorial-mono text-badge text-base-content/80 cursor-pointer"
+        >
+          <User class="w-4 h-4 stroke-[1.75]" />
+          <span>Akun</span>
+        </button>
+      </nav>
+    )}
+
+    <script>
+      import '../scripts/ui-actions';
+    </script>
+  </body>
+</html>

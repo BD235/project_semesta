@@ -1,0 +1,30 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  tip: string;
+  position?: 'top' | 'bottom' | 'left' | 'right';
+}
+
+const {
+  tip,
+  position = 'top',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const positionClasses = {
+  top: 'tooltip-top',
+  bottom: 'tooltip-bottom',
+  left: 'tooltip-left',
+  right: 'tooltip-right',
+};
+---
+
+<div
+  class:list={['tooltip font-sans text-caption', positionClasses[position], className]}
+  data-tip={tip}
+  {...rest}
+>
+  <slot />
+</div>

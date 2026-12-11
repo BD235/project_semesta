@@ -1,0 +1,691 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import StatusBadge from '../../../modules/shared/ui/StatusBadge.astro';
+import { getDb } from '../../../modules/shared/db/client';
+import { transcriptionRequests } from '../../../modules/shared/db/schema';
+import { desc, count, eq, type InferSelectModel } from 'drizzle-orm';
+import { verifyAdminAuth } from '../../../modules/auth/access';
+import {
+  SERVICE_LABELS,
+  type ServiceType,
+} from '../../../modules/services/jasa.service';
+import { formatRupiah, formatDate } from '../../../modules/shared/lib/format';
+import { env } from 'cloudflare:workers';
+import {
+  Search,
+  ExternalLink,
+  MessageCircle,
+  Paperclip,
+  Plus,
+  X,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const auth = await verifyAdminAuth(Astro.request, env || {});
+
+if (!auth.authenticated) {
+  return Astro.redirect('/admin/login');
+}
+
+const statusParam = (Astro.url.searchParams.get('status') || 'all').trim();
+const queryParam = (Astro.url.searchParams.get('q') || '').trim().toLowerCase();
+
+type ServiceRequestItem = InferSelectModel<typeof transcriptionRequests>;
+let requestList: ServiceRequestItem[] = [];
+const stats = {
+  total: 0,
+  review: 0,
+  quoted: 0,
+  in_progress: 0,
+  completed: 0,
+};
+
+if (env?.DB) {
+  try {
+    const db = getDb(env.DB);
+
+    const totalRows = await db.select({ count: count() }).from(transcriptionRequests);
+    stats.total = totalRows[0]?.count || 0;
+
+    const reviewRows = await db.select({ count: count() }).from(transcriptionRequests).where(eq(transcriptionRequests.status, 'review'));
+    stats.review = reviewRows[0]?.count || 0;
+
+    const quotedRows = await db.select({ count: count() }).from(transcriptionRequests).where(eq(transcriptionRequests.status, 'quoted'));
+    stats.quoted = quotedRows[0]?.count || 0;
+
+    const inProgressRows = await db.select({ count: count() }).from(transcriptionRequests).where(eq(transcriptionRequests.status, 'in_progress'));
+    stats.in_progress = inProgressRows[0]?.count || 0;
+
+    const completedRows = await db.select({ count: count() }).from(transcriptionRequests).where(eq(transcriptionRequests.status, 'completed'));
+    stats.completed = completedRows[0]?.count || 0;
+
+    const rows = await db
+      .select()
+      .from(transcriptionRequests)
+      .orderBy(desc(transcriptionRequests.createdAt));
+
+    requestList = rows;
+    if (statusParam && statusParam !== 'all') {
+      requestList = requestList.filter((r) => r.status === statusParam);
+    }
+    if (queryParam) {
+      requestList = requestList.filter(
+        (r) =>
+          r.requestCode.toLowerCase().includes(queryParam) ||
+          r.clientName.toLowerCase().includes(queryParam) ||
+          r.clientWhatsapp.includes(queryParam)
+      );
+    }
+  } catch (err) {
+    console.error('Failed to load admin service requests:', err);
+  }
+}
+---
+
+<AdminLayout title="Kelola Permohonan Jasa" activeNav="jasa" adminEmail={auth.email}>
+  <div class="space-y-6">
+    <!-- Header Banner -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-6 rounded-[var(--radius-box)] border border-ink shadow-xs">
+      <div>
+        <h1 class="text-h2 font-bold font-serif-liturgical text-base-content">
+          Pengelolaan Permohonan Jasa Notasi
+        </h1>
+        <p class="text-caption text-base-content/70 mt-1">
+          Tinjau materi lagu klien, tetapkan kuotasi harga, pantau status pengerjaan, dan serahkan berkas hasil jadi.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a
+          href="/jasa-tulis/pesan"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-sm min-h-[40px] px-4 btn-primary text-caption font-semibold gap-1.5 rounded-[var(--radius-field)] shadow-xs inline-flex items-center"
+        >
+          <Plus class="w-4 h-4 stroke-[2]" />
+          <span>Buka Form Pemesanan Publik</span>
+          <ExternalLink class="w-3.5 h-3.5 stroke-[1.75]" />
+        </a>
+      </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <a
+        href="/admin/jasa?status=all"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'all'
+            ? 'bg-primary/10 border-primary ring-1 ring-primary'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-base-content/70 uppercase tracking-wider">Total</div>
+        <div class="text-h3 font-bold font-tabular text-base-content mt-0.5">{stats.total}</div>
+      </a>
+
+      <a
+        href="/admin/jasa?status=review"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'review'
+            ? 'bg-warning/15 border-warning ring-1 ring-warning'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-warning uppercase tracking-wider">Review Baru</div>
+        <div class="text-h3 font-bold font-tabular text-warning mt-0.5">{stats.review}</div>
+      </a>
+
+      <a
+        href="/admin/jasa?status=quoted"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'quoted'
+            ? 'bg-info/15 border-info ring-1 ring-info'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-info uppercase tracking-wider">Penawaran</div>
+        <div class="text-h3 font-bold font-tabular text-info mt-0.5">{stats.quoted}</div>
+      </a>
+
+      <a
+        href="/admin/jasa?status=in_progress"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all',
+          statusParam === 'in_progress'
+            ? 'bg-primary/15 border-primary ring-1 ring-primary'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-primary uppercase tracking-wider">Dikerjakan</div>
+        <div class="text-h3 font-bold font-tabular text-primary mt-0.5">{stats.in_progress}</div>
+      </a>
+
+      <a
+        href="/admin/jasa?status=completed"
+        class:list={[
+          'p-4 rounded-[var(--radius-box)] border text-center transition-all col-span-2 sm:col-span-1',
+          statusParam === 'completed'
+            ? 'bg-success/15 border-success ring-1 ring-success'
+            : 'bg-base-100 border-ink hover:bg-base-200/60',
+        ]}
+      >
+        <div class="text-caption font-semibold text-success uppercase tracking-wider">Selesai</div>
+        <div class="text-h3 font-bold font-tabular text-success mt-0.5">{stats.completed}</div>
+      </a>
+    </div>
+
+    <!-- Filter and Search Toolbar -->
+    <div class="bg-base-100 p-4 rounded-[var(--radius-box)] border border-ink flex flex-col sm:flex-row gap-3 items-center justify-between shadow-xs">
+      <form method="GET" class="flex flex-1 w-full sm:w-auto items-center gap-2">
+        <input type="hidden" name="status" value={statusParam} />
+        <div class="relative w-full sm:w-80">
+          <Search class="w-4 h-4 stroke-[1.75] text-base-content/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            name="q"
+            value={queryParam}
+            placeholder="Cari kode permohonan, nama, atau WA..."
+            class="input input-sm min-h-[40px] input-bordered w-full pl-9 text-caption bg-base-200/50 border-ink rounded-[var(--radius-field)]"
+          />
+        </div>
+        <button type="submit" class="btn btn-sm min-h-[40px] px-4 btn-primary text-caption font-semibold rounded-[var(--radius-field)]">
+          Filter
+        </button>
+        {queryParam && (
+          <a href={`/admin/jasa?status=${statusParam}`} class="btn btn-sm min-h-[40px] btn-ghost text-caption rounded-[var(--radius-field)]">
+            Reset
+          </a>
+        )}
+      </form>
+
+      <div class="text-caption text-base-content/70">
+        Menampilkan <strong class="font-tabular">{requestList.length}</strong> permohonan
+      </div>
+    </div>
+
+    <!-- Services Table (US-08.5) -->
+    <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink overflow-hidden shadow-xs">
+      <div class="overflow-x-auto">
+        <table class="table w-full text-caption">
+          <thead class="bg-base-200/60 text-base-content/75 border-b border-ink">
+            <tr>
+              <th class="py-3 px-4">Kode Permohonan</th>
+              <th class="py-3 px-4">Klien & WhatsApp</th>
+              <th class="py-3 px-4">Layanan</th>
+              <th class="py-3 px-4">Penawaran Biaya</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Lampiran</th>
+              <th class="py-3 px-4">Tanggal</th>
+              <th class="py-3 px-4 text-right">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-ink/40">
+            {requestList.length === 0 ? (
+              <tr>
+                <td colspan="8" class="py-10 text-center text-base-content/60">
+                  Tidak ada permohonan jasa yang cocok dengan kriteria.
+                </td>
+              </tr>
+            ) : (
+              requestList.map((req) => {
+                const sType = req.serviceType as ServiceType;
+                const sLabel = SERVICE_LABELS[sType] || req.serviceType;
+
+                let attachments: string[] = [];
+                try {
+                  attachments = JSON.parse(req.attachmentPaths || '[]');
+                } catch {
+                  attachments = [];
+                }
+
+                return (
+                  <tr class="hover:bg-base-200/40 transition-colors">
+                    <!-- Request Code -->
+                    <td class="py-3 px-4 font-mono font-bold text-base-content">
+                      {req.requestCode}
+                    </td>
+
+                    <!-- Client Info -->
+                    <td class="py-3 px-4">
+                      <div class="font-medium text-base-content">{req.clientName}</div>
+                      <a
+                        href={`https://wa.me/${req.clientWhatsapp}?text=${encodeURIComponent(`Halo ${req.clientName}, kami dari Admin Partiatur terkait permohonan jasa ${req.requestCode}...`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-caption text-success hover:underline inline-flex items-center gap-1 font-mono"
+                      >
+                        <MessageCircle class="w-3.5 h-3.5 stroke-[1.75]" />
+                        <span>{req.clientWhatsapp}</span>
+                      </a>
+                    </td>
+
+                    <!-- Service Type -->
+                    <td class="py-3 px-4">
+                      <span class="font-medium text-base-content">{sLabel}</span>
+                    </td>
+
+                    <!-- Quoted Amount & Days -->
+                    <td class="py-3 px-4 font-mono">
+                      {req.quotedAmount ? (
+                        <div>
+                          <div class="font-bold text-primary font-tabular">
+                            {formatRupiah(req.quotedAmount)}
+                          </div>
+                          <div class="text-caption text-base-content/60">{req.estimatedDays} hari kerja</div>
+                        </div>
+                      ) : (
+                        <span class="text-base-content/50 italic">Belum dikuotasi</span>
+                      )}
+                    </td>
+
+                    <!-- Status Badge -->
+                    <td class="py-3 px-4">
+                      <StatusBadge type="service" status={req.status} />
+                    </td>
+
+                    <!-- Attachments -->
+                    <td class="py-3 px-4 whitespace-nowrap">
+                      {attachments.length > 0 ? (
+                        <div class="inline-flex items-center gap-1.5 text-base-content/80">
+                          <Paperclip class="w-3.5 h-3.5 stroke-[1.75]" />
+                          <span>{attachments.length} berkas</span>
+                        </div>
+                      ) : (
+                        <span class="text-base-content/50">-</span>
+                      )}
+                    </td>
+
+                    <!-- Date -->
+                    <td class="py-3 px-4 text-base-content/70 font-tabular whitespace-nowrap">
+                      {formatDate(req.createdAt, true)}
+                    </td>
+
+                    <!-- Actions -->
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          class="btn btn-sm min-h-[36px] px-3 btn-primary text-caption font-semibold rounded-[var(--radius-field)]"
+                          data-open-action-modal={JSON.stringify(req)}
+                        >
+                          Kelola / Tindak Lanjut
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tindak Lanjut & Pengelolaan Jasa -->
+  <dialog id="action-modal" class="modal">
+    <div class="modal-box max-w-xl bg-base-100 border border-ink rounded-[var(--radius-box)] p-6 space-y-5 shadow-xl">
+      <div class="flex items-center justify-between border-b border-ink pb-3">
+        <div>
+          <h3 class="font-bold font-serif-liturgical text-h3 text-base-content" id="modal-title">
+            Tindak Lanjut Permohonan Jasa
+          </h3>
+          <div class="text-caption text-base-content/60 font-mono" id="modal-code">-</div>
+        </div>
+        <form method="dialog">
+          <button class="btn btn-sm btn-circle btn-ghost" aria-label="Tutup modal">
+            <X class="w-4 h-4 stroke-[1.75]" />
+          </button>
+        </form>
+      </div>
+
+      <div class="space-y-4 text-caption">
+        <!-- Client & Notes Review -->
+        <div class="bg-base-200/60 p-4 rounded-[var(--radius-box)] border border-ink space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-base-content/60">Klien:</span>
+            <span class="font-bold text-base-content" id="modal-client">-</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-base-content/60">Layanan:</span>
+            <span class="font-bold text-base-content" id="modal-service">-</span>
+          </div>
+          <div>
+            <span class="text-base-content/60">Catatan Klien:</span>
+            <p class="text-base-content/85 italic mt-0.5" id="modal-notes">-</p>
+          </div>
+          <div>
+            <span class="text-base-content/60">Berkas Lampiran Referensi:</span>
+            <div id="modal-attachments" class="mt-1.5 space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 1. Form Penawaran Harga (US-06.5) -->
+        <div class="p-4 rounded-[var(--radius-box)] border border-ink bg-base-100 space-y-3">
+          <div class="font-bold font-serif-liturgical text-body text-base-content">
+            1. Tetapkan Penawaran Harga & Waktu
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="modal-quote-amount" class="block text-caption font-medium text-base-content/80">Nominal (Rp)</label>
+              <input
+                type="number"
+                id="modal-quote-amount"
+                placeholder="250000"
+                class="input input-sm min-h-[40px] input-bordered w-full font-mono text-caption bg-base-200/50 border-ink rounded-[var(--radius-field)]"
+              />
+            </div>
+            <div class="space-y-1">
+              <label for="modal-quote-days" class="block text-caption font-medium text-base-content/80">Estimasi Hari Kerja</label>
+              <input
+                type="number"
+                id="modal-quote-days"
+                placeholder="3"
+                class="input input-sm min-h-[40px] input-bordered w-full font-mono text-caption bg-base-200/50 border-ink rounded-[var(--radius-field)]"
+              />
+            </div>
+          </div>
+          <div class="space-y-1">
+            <label for="modal-admin-notes" class="block text-caption font-medium text-base-content/80">Catatan Internal / Penawaran</label>
+            <input
+              type="text"
+              id="modal-admin-notes"
+              placeholder="Misal: Sudah termasuk 2x revisi dan partitur SATB terpisah"
+              class="input input-sm min-h-[40px] input-bordered w-full text-caption bg-base-200/50 border-ink rounded-[var(--radius-field)]"
+            />
+          </div>
+          <button
+            type="button"
+            id="btn-save-quote"
+            class="btn btn-sm min-h-[40px] btn-primary w-full text-caption font-semibold rounded-[var(--radius-field)]"
+          >
+            Simpan & Ubah Status ke Quoted
+          </button>
+        </div>
+
+        <!-- 2. Alur Pembayaran Manual DP / Lunas (US-06.6) -->
+        <div class="p-4 rounded-[var(--radius-box)] border border-ink bg-base-200/40 space-y-3">
+          <div class="font-bold font-serif-liturgical text-body text-base-content">
+            2. Pencatatan Pembayaran Klien
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <button
+              type="button"
+              id="btn-mark-dp"
+              class="btn btn-sm min-h-[40px] btn-outline border-ink hover:bg-base-200 flex-1 text-caption font-semibold rounded-[var(--radius-field)]"
+            >
+              Konfirmasi DP 50% (Mulai Pengerjaan)
+            </button>
+            <button
+              type="button"
+              id="btn-mark-paid"
+              class="btn btn-sm min-h-[40px] btn-primary flex-1 text-caption font-semibold rounded-[var(--radius-field)]"
+            >
+              Konfirmasi Pelunasan
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Penyerahan Hasil Jadi (US-06.7) -->
+        <div class="p-4 rounded-[var(--radius-box)] border border-ink bg-base-100 space-y-3">
+          <div class="font-bold font-serif-liturgical text-body text-base-content">
+            3. Serah Terima Hasil Jadi Bertoken
+          </div>
+          <div class="space-y-1">
+            <label for="modal-result-file" class="block text-caption font-medium text-base-content/80">
+              Unggah Berkas PDF Hasil Jadi ke R2 (Opsional)
+            </label>
+            <input
+              type="file"
+              id="modal-result-file"
+              accept=".pdf"
+              class="file-input file-input-sm file-input-bordered w-full border-ink text-caption rounded-[var(--radius-field)]"
+            />
+          </div>
+          <div class="space-y-1">
+            <label for="modal-result-path" class="block text-caption font-medium text-base-content/80">Kunci Berkas R2 Hasil (PDF)</label>
+            <input
+              type="text"
+              id="modal-result-path"
+              placeholder="services/results/SRV-sample-final.pdf"
+              class="input input-sm min-h-[40px] input-bordered w-full font-mono text-caption bg-base-200/50 border-ink rounded-[var(--radius-field)]"
+            />
+          </div>
+          <button
+            type="button"
+            id="btn-deliver-result"
+            class="btn btn-sm min-h-[40px] btn-primary w-full text-caption font-semibold rounded-[var(--radius-field)]"
+          >
+            Terbitkan Tautan Unduh & Selesaikan (Completed)
+          </button>
+          <div id="modal-download-result-box" class="hidden p-3 rounded-[var(--radius-field)] bg-base-200 border border-ink font-mono text-caption break-all"></div>
+        </div>
+
+        <!-- 4. Tombol Batalkan Permohonan -->
+        <div class="pt-2 text-right">
+          <button
+            type="button"
+            id="btn-cancel-request"
+            class="btn btn-sm min-h-[38px] btn-outline border-ink text-error hover:bg-error/10 text-caption font-semibold rounded-[var(--radius-field)]"
+          >
+            Batalkan Permohonan Ini
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</AdminLayout>
+
+<script is:inline nonce={Astro.locals.cspNonce}>
+  let currentReq = null;
+
+  function openActionModal(req) {
+    currentReq = req;
+    const modal = document.getElementById('action-modal');
+    document.getElementById('modal-title').textContent = `Kelola Permohonan: ${req.requestCode}`;
+    document.getElementById('modal-code').textContent = `Status saat ini: ${req.status}`;
+    document.getElementById('modal-client').textContent = `${req.clientName} (${req.clientWhatsapp})`;
+    document.getElementById('modal-service').textContent = req.serviceType;
+    document.getElementById('modal-notes').textContent = req.notes || '-';
+
+    document.getElementById('modal-quote-amount').value = req.quotedAmount || '';
+    document.getElementById('modal-quote-days').value = req.estimatedDays || '';
+    document.getElementById('modal-admin-notes').value = req.adminNotes || '';
+    document.getElementById('modal-result-path').value = req.resultFilePath || `services/results/${req.requestCode}-final.pdf`;
+    document.getElementById('modal-download-result-box').classList.add('hidden');
+
+    const attachContainer = document.getElementById('modal-attachments');
+    attachContainer.innerHTML = '';
+    try {
+      const attachments = JSON.parse(req.attachmentPaths || '[]');
+      if (attachments.length === 0) {
+        attachContainer.innerHTML = '<span class="text-base-content/50">Tidak ada lampiran.</span>';
+      } else {
+        attachments.forEach((key, idx) => {
+          const link = document.createElement('a');
+          link.href = `/api/admin/files?key=${encodeURIComponent(key)}`;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'block font-mono text-caption text-primary hover:underline truncate';
+          link.textContent = `${idx + 1}. Unduh ${key.split('/').pop() || key}`;
+          attachContainer.appendChild(link);
+        });
+      }
+    } catch {
+      attachContainer.innerHTML = '<span class="text-base-content/50">Format lampiran tidak valid.</span>';
+    }
+
+    if (modal) modal.showModal();
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element
+      ? event.target.closest('[data-open-action-modal]')
+      : null;
+    if (!btn) return;
+    try {
+      openActionModal(JSON.parse(btn.dataset.openActionModal));
+    } catch {
+      alert('Data permohonan tidak valid.');
+    }
+  });
+
+  // Auto-upload berkas hasil jadi ke R2 ketika file dipilih
+  document.getElementById('modal-result-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !currentReq) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('bucket', 'private');
+    formData.append('prefix', 'services/results');
+
+    try {
+      const res = await fetch('/api/admin/files', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data.fileKey) {
+        document.getElementById('modal-result-path').value = data.fileKey;
+      } else {
+        alert(data.error || 'Gagal mengunggah berkas hasil jadi.');
+      }
+    } catch {
+      alert('Terjadi kesalahan jaringan saat mengunggah berkas.');
+    }
+  });
+
+  // 1. Simpan Penawaran
+  document.getElementById('btn-save-quote')?.addEventListener('click', async () => {
+    if (!currentReq) return;
+    const quotedAmount = Number(document.getElementById('modal-quote-amount').value);
+    const estimatedDays = Number(document.getElementById('modal-quote-days').value);
+    const adminNotes = document.getElementById('modal-admin-notes').value;
+
+    if (!quotedAmount) {
+      alert('Masukkan nominal penawaran harga.');
+      return;
+    }
+
+    const res = await fetch('/api/admin/jasa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update_quote',
+        requestCode: currentReq.requestCode,
+        quotedAmount,
+        estimatedDays,
+        adminNotes,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      alert(data.message);
+      window.location.reload();
+    } else {
+      alert(data.error || 'Gagal menyimpan penawaran.');
+    }
+  });
+
+  // 2. Konfirmasi DP
+  document.getElementById('btn-mark-dp')?.addEventListener('click', async () => {
+    if (!currentReq) return;
+    if (!confirm(`Konfirmasi penerimaan DP 50% untuk ${currentReq.requestCode}?`)) return;
+
+    const res = await fetch('/api/admin/jasa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'mark_dp',
+        requestCode: currentReq.requestCode,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      alert(data.message);
+      window.location.reload();
+    } else {
+      alert(data.error || 'Gagal konfirmasi DP.');
+    }
+  });
+
+  // 3. Konfirmasi Lunas
+  document.getElementById('btn-mark-paid')?.addEventListener('click', async () => {
+    if (!currentReq) return;
+    if (!confirm(`Konfirmasi pelunasan untuk ${currentReq.requestCode}?`)) return;
+
+    const res = await fetch('/api/admin/jasa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'mark_paid_full',
+        requestCode: currentReq.requestCode,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      alert(data.message);
+      window.location.reload();
+    } else {
+      alert(data.error || 'Gagal konfirmasi pelunasan.');
+    }
+  });
+
+  // 4. Serah Terima Hasil Jadi
+  document.getElementById('btn-deliver-result')?.addEventListener('click', async () => {
+    if (!currentReq) return;
+    const resultFilePath = document.getElementById('modal-result-path').value.trim();
+    if (!resultFilePath) {
+      alert('Kunci berkas hasil R2 wajib diisi.');
+      return;
+    }
+
+    const res = await fetch('/api/admin/jasa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'deliver_result',
+        requestCode: currentReq.requestCode,
+        resultFilePath,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      const box = document.getElementById('modal-download-result-box');
+      box.classList.remove('hidden');
+      box.innerHTML = `<strong>Tautan Unduhan Hasil:</strong><br><a href="${data.downloadUrl}" target="_blank" class="text-primary underline">${data.downloadUrl}</a>`;
+      alert('Hasil jadi berhasil diterbitkan! Tautan unduh privat telah dibuat.');
+      setTimeout(() => window.location.reload(), 3000);
+    } else {
+      alert(data.error || 'Gagal menerbitkan hasil jadi.');
+    }
+  });
+
+  // 5. Batalkan
+  document.getElementById('btn-cancel-request')?.addEventListener('click', async () => {
+    if (!currentReq) return;
+    const reason = prompt('Alasan pembatalan:', 'Dibatalkan atas permintaan klien / bahan tidak memenuhi syarat');
+    if (reason === null) return;
+
+    const res = await fetch('/api/admin/jasa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'cancel',
+        requestCode: currentReq.requestCode,
+        reason,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      alert(data.message);
+      window.location.reload();
+    } else {
+      alert(data.error || 'Gagal membatalkan permohonan.');
+    }
+  });
+</script>

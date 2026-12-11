@@ -1,0 +1,32 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  position?: 'top-start' | 'top-center' | 'top-end' | 'middle-start' | 'middle-center' | 'middle-end' | 'bottom-start' | 'bottom-center' | 'bottom-end';
+}
+
+const {
+  position = 'bottom-end',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const positionClasses = {
+  'top-start': 'toast-top toast-start',
+  'top-center': 'toast-top toast-center',
+  'top-end': 'toast-top toast-end',
+  'middle-start': 'toast-middle toast-start',
+  'middle-center': 'toast-middle toast-center',
+  'middle-end': 'toast-middle toast-end',
+  'bottom-start': 'toast-bottom toast-start',
+  'bottom-center': 'toast-bottom toast-center',
+  'bottom-end': 'toast-bottom toast-end',
+};
+---
+
+<div
+  class:list={['toast z-50 p-4 space-y-2 pointer-events-none', positionClasses[position], className]}
+  {...rest}
+>
+  <slot />
+</div>

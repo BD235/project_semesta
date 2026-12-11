@@ -1,0 +1,199 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import { AlertTriangle, ShieldCheck, ArrowRight, Check } from 'lucide-astro';
+import { env } from 'cloudflare:workers';
+
+export const prerender = false;
+
+const turnstileSiteKey = env?.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Kebijakan Hak Cipta', href: '/legal/hak-cipta' },
+  { label: 'Permohonan Takedown' },
+];
+---
+
+<BaseLayout
+  title="Formulir Permohonan Takedown | Partiatur"
+  description="Formulir pengajuan penurunan (takedown) partitur atas dugaan pelanggaran hak cipta di Partiatur."
+>
+  <div class="max-w-2xl mx-auto space-y-6 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <div class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-6 sm:p-10 shadow-sm space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-[var(--radius-field)] bg-error/15 text-error flex items-center justify-center mx-auto">
+          <AlertTriangle class="w-6 h-6 stroke-[2]" />
+        </div>
+        <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+          Formulir Permohonan Takedown
+        </h1>
+        <p class="text-caption text-base-content/75 max-w-md mx-auto leading-relaxed font-sans">
+          Laporkan pelanggaran hak cipta atau klaim kepemilikan atas partitur yang terbit di katalog Partiatur.
+        </p>
+      </div>
+
+      <form id="takedown-form" class="space-y-4">
+        <div class="space-y-1">
+          <label class="text-caption font-semibold text-base-content block" for="takedown-url">
+            Tautan Partitur di Partiatur (URL) *
+          </label>
+          <input
+            type="url"
+            id="takedown-url"
+            name="scoreUrl"
+            required
+            placeholder="https://partiatur.com/partitur/..."
+            class="input input-bordered w-full text-caption bg-base-100 rounded-[var(--radius-field)] border-ink focus:border-primary min-h-[44px]"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-caption font-semibold text-base-content block" for="takedown-name">
+            Nama Pelapor / Pemegang Hak Cipta Sah *
+          </label>
+          <input
+            type="text"
+            id="takedown-name"
+            name="reporterName"
+            required
+            placeholder="Nama Lengkap atau Organisasi Hak Cipta"
+            class="input input-bordered w-full text-caption bg-base-100 rounded-[var(--radius-field)] border-ink focus:border-primary min-h-[44px]"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-caption font-semibold text-base-content block" for="takedown-email">
+            Alamat Email Kontak Resmi *
+          </label>
+          <input
+            type="email"
+            id="takedown-email"
+            name="reporterEmail"
+            required
+            placeholder="email@komposer.com"
+            class="input input-bordered w-full text-caption bg-base-100 rounded-[var(--radius-field)] border-ink focus:border-primary min-h-[44px]"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-caption font-semibold text-base-content block" for="takedown-desc">
+            Penjelasan Singkat Bukti Klaim *
+          </label>
+          <textarea
+            id="takedown-desc"
+            name="claimDescription"
+            required
+            rows="4"
+            placeholder="Sebutkan bukti kepemilikan ciptaan, pendaftaran hak cipta, atau dokumen rujukan yang sah..."
+            class="textarea textarea-bordered w-full text-caption bg-base-100 rounded-[var(--radius-field)] border-ink focus:border-primary"
+          ></textarea>
+        </div>
+
+        <div class="pt-1">
+          <div
+            class="cf-turnstile"
+            data-sitekey={turnstileSiteKey}
+            data-theme="auto"
+            data-size="flexible"
+          ></div>
+        </div>
+
+        <div id="takedown-status" class="hidden text-caption py-2" role="status" aria-live="polite"></div>
+
+        <div class="pt-2">
+          <button
+            type="submit"
+            id="btn-submit-takedown"
+            class="btn btn-primary w-full min-h-[48px] rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center justify-center gap-2 shadow-xs"
+          >
+            <ShieldCheck class="w-4 h-4 stroke-[1.75]" />
+            <span>Kirim Permohonan Takedown</span>
+            <ArrowRight class="w-4 h-4 stroke-[1.75]" />
+          </button>
+        </div>
+      </form>
+
+      <div id="takedown-success" class="hidden text-center py-6 space-y-4">
+        <div class="w-14 h-14 rounded-full bg-success/15 text-success flex items-center justify-center mx-auto">
+          <Check class="w-7 h-7 stroke-[2.5]" />
+        </div>
+        <div class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            Laporan Telah Diterima
+          </h2>
+          <p class="text-caption text-base-content/75 max-w-md mx-auto leading-relaxed">
+            Tim kurasi kami akan memverifikasi klaim Anda dan memproses penonaktifan partitur dalam waktu 1x24 jam kerja jika terbukti sah.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-reload
+          class="btn btn-outline border-ink btn-sm min-h-[44px] px-5 rounded-[var(--radius-field)] text-caption font-semibold hover:bg-base-200"
+        >
+          Kirim Laporan Lain
+        </button>
+      </div>
+
+      <div class="border-t border-ink pt-5 text-center text-caption text-base-content/70">
+        Anda juga dapat menghubungi tim hukum kami melalui email di{' '}
+        <a href="mailto:legal@partiatur.com" class="text-primary hover:underline font-semibold">
+          legal@partiatur.com
+        </a>.
+      </div>
+    </div>
+  </div>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('takedown-form') as HTMLFormElement | null;
+  const successBox = document.getElementById('takedown-success');
+  const statusEl = document.getElementById('takedown-status');
+  const submitBtn = document.getElementById('btn-submit-takedown') as HTMLButtonElement | null;
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form) return;
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (statusEl) {
+      statusEl.className = 'text-caption py-2 text-base-content/70';
+      statusEl.textContent = 'Mengirim permohonan takedown...';
+    }
+
+    const formData = new FormData(form);
+    const payload = {
+      scoreUrl: formData.get('scoreUrl'),
+      reporterName: formData.get('reporterName'),
+      reporterEmail: formData.get('reporterEmail'),
+      claimDescription: formData.get('claimDescription'),
+      turnstileToken: formData.get('cf-turnstile-response') || '1x00000000000000000000AA',
+    };
+
+    try {
+      const res = await fetch('/api/legal/takedown', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { success?: boolean; error?: string };
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Gagal mengirim permohonan takedown.');
+      }
+
+      form.style.display = 'none';
+      successBox?.classList.remove('hidden');
+    } catch (err: unknown) {
+      if (statusEl) {
+        statusEl.className = 'text-caption py-2 text-error font-medium';
+        statusEl.textContent = err instanceof Error ? err.message : 'Gagal mengirim permohonan takedown.';
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+</script>

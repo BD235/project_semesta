@@ -1,0 +1,44 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  label?: string;
+  forId?: string;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+}
+
+const {
+  label,
+  forId,
+  required = false,
+  hint,
+  error,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div class:list={['space-y-1.5 w-full', className]} {...rest}>
+  {label && (
+    <label for={forId} class="block font-semibold text-caption text-base-content">
+      {label}
+      {required && <span class="text-error ml-1" aria-hidden="true">*</span>}
+    </label>
+  )}
+
+  <slot />
+
+  {hint && !error && (
+    <p class="text-caption text-base-content/70">
+      {hint}
+    </p>
+  )}
+
+  {error && (
+    <p class="text-caption font-medium text-error" role="alert">
+      {error}
+    </p>
+  )}
+</div>

@@ -1,0 +1,183 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { formatRupiah, resolveScoreImageUrl } from '../../shared/lib/format';
+import { getLiturgicalSeasonMeta } from '../../shared/lib/status';
+import {
+  Download,
+  Bookmark,
+  ListMusic,
+  Play,
+  ShieldCheck,
+  Music,
+} from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'div'> {
+  score: {
+    slug: string;
+    title: string;
+    composer?: string;
+    arranger?: string | null;
+    liturgicalSeason?: string;
+    songCategory?: string;
+    price: number;
+    isFree: boolean;
+    pageCount: number;
+    notationFormat: string;
+    keySignature: string;
+    licenseTerms: string;
+    coverImagePath?: string | null;
+    description?: string | null;
+  };
+}
+
+const { score, class: className, ...rest } = Astro.props;
+const formattedPrice = formatRupiah(score.price, 'Gratis');
+const seasonMeta = getLiturgicalSeasonMeta(score.liturgicalSeason || 'biasa');
+const coverUrl = resolveScoreImageUrl(score.coverImagePath);
+---
+
+<div
+  class:list={[
+    'bg-base-100 border border-ink p-5 sm:p-6 space-y-5 font-editorial-mono',
+    className,
+  ]}
+  {...rest}
+>
+  {/* 1. Header Inspektor: Sampul Berbingkai di Kiri + Judul & Komposer Bergaris Bawah di Kanan (Sesuai Gambar 2 & 4 Kiri) */}
+  <div class="flex items-start gap-4">
+    <div class="w-20 h-26 p-1 bg-base-100 border border-ink shrink-0 overflow-hidden flex items-center justify-center relative">
+      {coverUrl && (
+        <img
+          src={coverUrl}
+          data-score-img
+          alt={`Sampul ${score.title}`}
+          class="w-full h-full object-cover object-top"
+        />
+      )}
+      <div
+        data-score-fallback
+        class:list={[
+          'w-full h-full items-center justify-center bg-base-200/60',
+          coverUrl ? 'hidden' : 'flex',
+        ]}
+      >
+        <div class="w-10 h-10 bg-primary border border-ink text-primary-content flex items-center justify-center">
+          <Music class="w-5 h-5 stroke-[2]" />
+        </div>
+      </div>
+    </div>
+    <div class="min-w-0 space-y-1">
+      <h2 class="font-editorial-mono text-body sm:text-h3 font-bold text-base-content leading-snug">
+        {score.title}
+      </h2>
+      {score.composer && (
+        <p class="text-caption text-base-content/85">
+          Komposer: <span class="underline font-semibold">{score.composer}</span>
+        </p>
+      )}
+      <p class="text-caption text-base-content/80">
+        Aransemen: <span class="underline">{score.arranger || 'Paduan Suara Liturgi'}</span>
+      </p>
+    </div>
+  </div>
+
+  {/* 2. Dua Tombol Penuh Bertumpuk (1: Outlined "Baca Pratinjau", 2: Solid Burnt Orange "Beli / Unduh") */}
+  <div class="space-y-2.5">
+    <a
+      href="#preview-spread"
+      class="btn btn-outline w-full min-h-[44px] border border-ink font-editorial-mono text-caption font-semibold flex items-center justify-center"
+    >
+      Baca Lembar 1 — {formattedPrice}
+    </a>
+
+    {score.isFree ? (
+      <button
+        type="button"
+        id="btn-free-download-trigger"
+        class="btn btn-primary w-full min-h-[46px] border border-ink font-editorial-mono text-caption font-bold flex items-center justify-center gap-2"
+        data-modal-open="free-download-modal"
+      >
+        <Download class="w-4 h-4 stroke-[2]" />
+        <span>Unduh Gratis Partitur</span>
+      </button>
+    ) : (
+      <button
+        type="button"
+        id="btn-buy-trigger"
+        class="btn btn-primary w-full min-h-[46px] border border-ink font-editorial-mono text-caption font-bold flex items-center justify-center gap-2"
+        data-modal-open="checkout-modal"
+      >
+        <Play class="w-4 h-4 stroke-[2]" />
+        <span>Beli Partitur ({formattedPrice})</span>
+      </button>
+    )}
+  </div>
+
+  {/* 3. Kisi 3-Kotak Bersekat Tegas (Download | Save/Pages | Transpose/List — Sesuai Gambar 2 & 4 Kiri) */}
+  <div class="grid grid-cols-3 border border-ink divide-x divide-ink bg-base-100 text-center">
+    <button
+      type="button"
+      data-modal-open={score.isFree ? 'free-download-modal' : 'checkout-modal'}
+      class="py-3 px-2 flex flex-col items-center justify-center gap-1.5 hover:bg-base-200 transition-colors cursor-pointer"
+    >
+      <Download class="w-4 h-4 stroke-[1.75]" />
+      <span class="text-caption font-medium">Unduh PDF</span>
+    </button>
+
+    <a
+      href="#preview-spread"
+      class="py-3 px-2 flex flex-col items-center justify-center gap-1.5 hover:bg-base-200 transition-colors"
+    >
+      <Bookmark class="w-4 h-4 stroke-[1.75]" />
+      <span class="text-caption font-medium">{score.pageCount} Halaman</span>
+    </a>
+
+    <a
+      href={`/jasa-tulis?ref=${score.slug}&key=${score.keySignature}`}
+      class="py-3 px-2 flex flex-col items-center justify-center gap-1.5 hover:bg-base-200 transition-colors"
+    >
+      <ListMusic class="w-4 h-4 stroke-[1.75]" />
+      <span class="text-caption font-medium">Ubah Nada</span>
+    </a>
+  </div>
+
+  {/* 4. Tabel Metadata Baris-ke-Baris (Sesuai Rating / Length / Format / Publisher / Released pada Gambar 2 & 4) */}
+  <dl class="space-y-2 text-caption pt-1">
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Kualitas</dt>
+      <dd class="col-span-2 font-bold text-base-content">★★★★★ (Vektor A4)</dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Panjang</dt>
+      <dd class="col-span-2 font-semibold text-base-content font-tabular">{score.pageCount} Halaman Penuh</dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Format</dt>
+      <dd class="col-span-2 font-semibold text-base-content">Notasi {score.notationFormat.replace('_', ' ').toUpperCase()}</dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Nada Dasar</dt>
+      <dd class="col-span-2 font-semibold text-base-content">Kunci {score.keySignature}</dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Masa Liturgi</dt>
+      <dd class="col-span-2 font-semibold text-base-content">Masa {seasonMeta.name}</dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Harga</dt>
+      <dd class="col-span-2 font-bold text-primary-ink font-tabular">{formattedPrice}</dd>
+    </div>
+  </dl>
+
+  {/* 5. Garis Pemisah Tegas + Ringkasan & Ketentuan Lisensi */}
+  <div class="pt-4 border-t border-ink space-y-3 text-caption text-base-content/85 leading-relaxed">
+    <p>
+      {score.description ||
+        `Berkas master PDF asli siap cetak ukuran A4 untuk paduan suara dan organis gereja. Dilengkapi teks lirik, tanda dinamika, dan pembagian suara lengkap.`}
+    </p>
+    <div class="p-3 bg-base-200 border border-ink flex items-start gap-2 text-caption">
+      <ShieldCheck class="w-4 h-4 stroke-[2] text-success shrink-0 mt-0.5" />
+      <span>{score.licenseTerms}</span>
+    </div>
+  </div>
+</div>

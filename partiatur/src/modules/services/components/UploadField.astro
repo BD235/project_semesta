@@ -1,0 +1,43 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { UploadCloud } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'div'> {
+  id?: string;
+  maxFiles?: number;
+}
+
+const { id = 'upload-field-root', maxFiles = 5, class: className, ...rest } = Astro.props;
+---
+
+<div id={id} class:list={['space-y-3', className]} {...rest}>
+  {/* Drag & Drop Area */}
+  <div
+    class="border-2 border-dashed border-ink rounded-[var(--radius-box)] p-6 text-center bg-base-100 hover:bg-base-200/50 transition-colors cursor-pointer flex flex-col items-center justify-center gap-2"
+    data-click-target="file-upload-input"
+  >
+    <div class="w-12 h-12 rounded-full bg-base-200 text-primary flex items-center justify-center">
+      <UploadCloud class="w-6 h-6 stroke-[1.75]" />
+    </div>
+
+    <div class="space-y-0.5">
+      <div class="font-bold text-caption text-base-content">
+        Pilih atau Tarik Berkas Referensi ke Sini
+      </div>
+      <p class="text-caption text-base-content/70">
+        Mendukung rekaman audio ponsel (.mp3, .m4a, .wav maks. 50 MB) atau lembar partitur (.jpg, .png, .pdf maks. 15 MB)
+      </p>
+    </div>
+
+    <input
+      type="file"
+      id="file-upload-input"
+      multiple
+      accept=".mp3,.m4a,.wav,.jpg,.jpeg,.png,.pdf"
+      class="hidden"
+    />
+  </div>
+
+  {/* File List Container */}
+  <div id="file-list-container" class="space-y-2"></div>
+</div>

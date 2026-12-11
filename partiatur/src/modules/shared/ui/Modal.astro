@@ -1,0 +1,67 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { X } from 'lucide-astro';
+
+export interface Props extends HTMLAttributes<'dialog'> {
+  id: string;
+  title?: string;
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
+}
+
+const {
+  id,
+  title,
+  maxWidth = 'md',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const widthClasses = {
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+};
+---
+
+<dialog id={id} class="modal modal-bottom sm:modal-middle" {...rest}>
+  <div
+    class:list={[
+      'modal-box bg-base-100 rounded-[var(--radius-box)] border border-ink shadow-lg p-6',
+      widthClasses[maxWidth],
+      className,
+    ]}
+  >
+    <div class="flex items-center justify-between gap-4 mb-4">
+      {title ? (
+        <h3 class="text-h3 font-serif-liturgical text-base-content font-bold">
+          {title}
+        </h3>
+      ) : (
+        <div />
+      )}
+      <form method="dialog">
+        <button
+          type="submit"
+          class="btn btn-sm btn-circle btn-ghost text-base-content/70 hover:text-base-content min-h-[36px] min-w-[36px]"
+          aria-label="Tutup dialog"
+        >
+          <X class="w-4 h-4 stroke-[1.75]" />
+        </button>
+      </form>
+    </div>
+
+    <div>
+      <slot />
+    </div>
+
+    {Astro.slots.has('actions') && (
+      <div class="modal-action mt-6 pt-4 border-t border-ink">
+        <slot name="actions" />
+      </div>
+    )}
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="submit" aria-label="Tutup">close</button>
+  </form>
+</dialog>

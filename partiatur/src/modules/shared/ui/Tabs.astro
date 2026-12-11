@@ -1,0 +1,60 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface TabItem {
+  id: string;
+  label: string;
+  href?: string;
+  active?: boolean;
+}
+
+export interface Props extends HTMLAttributes<'div'> {
+  items: TabItem[];
+  variant?: 'bordered' | 'lifted' | 'box';
+}
+
+const {
+  items,
+  variant = 'bordered',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const variantClasses = {
+  bordered: 'tabs-bordered',
+  lifted: 'tabs-lifted',
+  box: 'tabs-box bg-base-200 p-1 rounded-[var(--radius-field)]',
+};
+---
+
+<div class:list={['tabs w-full overflow-x-auto no-scrollbar', variantClasses[variant], className]} role="tablist" {...rest}>
+  {
+    items.map((tab) =>
+      tab.href ? (
+        <a
+          href={tab.href}
+          role="tab"
+          class:list={[
+            'tab font-sans text-caption whitespace-nowrap min-h-[44px]',
+            tab.active && 'tab-active font-semibold text-primary border-primary',
+          ]}
+          aria-selected={tab.active ? 'true' : 'false'}
+        >
+          {tab.label}
+        </a>
+      ) : (
+        <button
+          type="button"
+          role="tab"
+          class:list={[
+            'tab font-sans text-caption whitespace-nowrap min-h-[44px]',
+            tab.active && 'tab-active font-semibold text-primary border-primary',
+          ]}
+          aria-selected={tab.active ? 'true' : 'false'}
+        >
+          {tab.label}
+        </button>
+      )
+    )
+  }
+</div>

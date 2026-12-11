@@ -1,0 +1,52 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import {
+  getOrderStatusMeta,
+  getScoreStatusMeta,
+  getServiceStatusMeta,
+  type StatusMeta,
+} from '../lib/status';
+
+export interface Props extends HTMLAttributes<'span'> {
+  type: 'order' | 'score' | 'service';
+  status: string;
+  size?: 'sm' | 'md';
+}
+
+const {
+  type,
+  status,
+  size = 'md',
+  class: className,
+  ...rest
+} = Astro.props;
+
+let meta: StatusMeta;
+if (type === 'order') {
+  meta = getOrderStatusMeta(status);
+} else if (type === 'score') {
+  meta = getScoreStatusMeta(status);
+} else {
+  meta = getServiceStatusMeta(status);
+}
+
+const sizeClasses = {
+  sm: 'badge-sm text-badge py-0.5 px-2',
+  md: 'badge-md text-caption py-1 px-2.5',
+};
+---
+
+<span
+  class:list={[
+    'badge font-editorial-mono font-semibold border border-ink inline-flex items-center gap-1.5',
+    meta.badgeClass,
+    sizeClasses[size],
+    className,
+  ]}
+  {...rest}
+>
+  {meta.dotClass && (
+    <span class:list={['w-2 h-2 border border-ink shrink-0', meta.dotClass]} aria-hidden="true" />
+  )}
+  <span>{meta.label}</span>
+</span>

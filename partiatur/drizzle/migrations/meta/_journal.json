@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1791449272725,
+      "tag": "0000_complete_kang",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1791514076088,
+      "tag": "0001_dry_joseph",
+      "breakpoints": true
+    }
+  ]
+}

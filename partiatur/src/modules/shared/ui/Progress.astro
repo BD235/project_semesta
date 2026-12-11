@@ -1,0 +1,38 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'progress'> {
+  value?: number;
+  max?: number;
+  variant?: 'primary' | 'secondary' | 'accent' | 'info' | 'success' | 'warning' | 'error';
+}
+
+const {
+  value,
+  max = 100,
+  variant = 'primary',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const variantClasses = {
+  primary: 'progress-primary',
+  secondary: 'progress-secondary',
+  accent: 'progress-accent',
+  info: 'progress-info',
+  success: 'progress-success',
+  warning: 'progress-warning',
+  error: 'progress-error',
+};
+---
+
+<progress
+  class:list={[
+    'progress w-full h-2 rounded-full',
+    variantClasses[variant],
+    className,
+  ]}
+  value={value}
+  max={max}
+  {...rest}
+/>

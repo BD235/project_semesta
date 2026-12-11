@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+
+export const prerender = false;
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Syarat & Ketentuan Lisensi' },
+];
+---
+
+<BaseLayout
+  title="Syarat & Ketentuan Lisensi | Partiatur"
+  description="Syarat dan ketentuan penggunaan lisensi partitur musik liturgi Katolik di platform Partiatur."
+>
+  <div class="max-w-3xl mx-auto space-y-6 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <article class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-6 sm:p-10 space-y-6 shadow-sm">
+      <header class="space-y-2 border-b border-ink pb-5">
+        <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+          Syarat dan Ketentuan Lisensi
+        </h1>
+        <p class="text-caption text-base-content/60">
+          Terakhir diperbarui: 09 Oktober 2026
+        </p>
+      </header>
+
+      <div class="space-y-6 text-caption sm:text-body text-base-content/85 leading-relaxed font-sans">
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            1. Ruang Lingkup Lisensi Penggunaan
+          </h2>
+          <p>
+            Setiap partitur yang diunduh dari platform Partiatur—baik yang berstatus gratis (melodi pokok umat) maupun berbayar (aransemen paduan suara SATB)—diberikan hak pakai untuk kepentingan peribadatan Gereja Katolik, latihan koor, atau studi musik pribadi.
+          </p>
+          <p>Pengguna dilarang keras untuk:</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Menjual kembali atau mendistribusikan berkas digital master PDF ke platform komersial lain.</li>
+            <li>Menghapus atau memanipulasi atribusi nama komposer, penyusun aransemen, atau tanda hak cipta resmi.</li>
+          </ul>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            2. Hak Penggandaan Internal Koor
+          </h2>
+          <p>
+            Pembelian satu lisensi partitur memberikan hak penggandaan (cetak kertas) dalam jumlah yang wajar bagi seluruh anggota paduan suara, organis, dan dirigen di lingkungan atau paroki pembeli. Tidak dikenakan biaya royalti per lembar cetakan selama masih dalam peruntukan pelayanan liturgi komunitas yang sama.
+          </p>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            3. Kebijakan Transaksi Digital & Pengembalian Dana
+          </h2>
+          <p>
+            Mengingat produk berupa berkas digital (PDF vektor) yang terbit secara instan setelah pembayaran terkonfirmasi, setiap transaksi pembelian bersifat final. Pengembalian dana (refund) hanya dapat diproses apabila terjadi pemotongan saldo ganda oleh sistem pembayaran QRIS atau jika berkas master PDF yang diterbitkan mengalami kerusakan teknis yang tidak dapat diperbaiki oleh tim kami.
+          </p>
+        </section>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+
+export const prerender = false;
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Kebijakan Privasi' },
+];
+---
+
+<BaseLayout
+  title="Kebijakan Privasi | Partiatur"
+  description="Kebijakan privasi dan pelindungan data pribadi (UU PDP) pengguna platform Partiatur."
+>
+  <div class="max-w-3xl mx-auto space-y-6 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <article class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-6 sm:p-10 space-y-6 shadow-sm">
+      <header class="space-y-2 border-b border-ink pb-5">
+        <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+          Kebijakan Privasi (UU PDP)
+        </h1>
+        <p class="text-caption text-base-content/60">
+          Terakhir diperbarui: 09 Oktober 2026
+        </p>
+      </header>
+
+      <div class="space-y-6 text-caption sm:text-body text-base-content/85 leading-relaxed font-sans">
+        <p>
+          Partiatur berkomitmen melindungi privasi pengunjung dan pembeli sesuai amanat Undang-Undang Pelindungan Data Pribadi (UU PDP No. 27/2022). Kami menerapkan prinsip <em>data minimization</em> (pembatasan data); kami hanya mengumpulkan data yang mutlak diperlukan untuk menyelesaikan transaksi dan mengirimkan berkas pesanan Anda.
+        </p>
+
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            1. Data yang Kami Kumpulkan
+          </h2>
+          <ul class="list-disc pl-5 space-y-2">
+            <li>
+              <strong>Alamat Email:</strong> Digunakan secara khusus untuk mengirimkan bukti pembayaran resmi, tautan unduhan partitur master PDF berumur 7 hari, serta pemulihan unduhan.
+            </li>
+            <li>
+              <strong>Nomor WhatsApp (Opsional):</strong> Digunakan semata-mata untuk koordinasi pesanan khusus (seperti jasa penulisan notasi) atau bantuan teknis transaksi.
+            </li>
+            <li>
+              <strong>Data Transaksi:</strong> Kode referensi pesanan dan tanda terima verifikasi QRIS. Kami <strong>tidak</strong> pernah menyimpan nomor kartu kredit atau rekening perbankan Anda.
+            </li>
+          </ul>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            2. Analitik Tanpa Pelacak Lintas-Situs
+          </h2>
+          <p>
+            Platform kami menggunakan analitik berbasis Cloudflare yang bekerja tanpa cookie pihak ketiga. Tidak ada data pribadi pelacak yang dikumpulkan atau dibagikan ke pihak pengiklan luar.
+          </p>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            3. Hak Subjek Data
+          </h2>
+          <p>
+            Anda memiliki hak untuk meminta klarifikasi atau penghapusan catatan kontak transaksi Anda dari sistem kami dengan menghubungi tim admin melalui WhatsApp atau email resmi kami.
+          </p>
+        </section>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

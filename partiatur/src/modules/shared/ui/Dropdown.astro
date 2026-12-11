@@ -1,0 +1,29 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'details'> {
+  align?: 'start' | 'end';
+}
+
+const {
+  align = 'start',
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<details
+  class:list={[
+    'dropdown',
+    align === 'end' && 'dropdown-end',
+    className,
+  ]}
+  {...rest}
+>
+  <summary class="list-none cursor-pointer">
+    <slot name="trigger" />
+  </summary>
+  <div class="dropdown-content z-30 mt-2 p-2 shadow-md bg-base-100 rounded-[var(--radius-box)] border border-ink text-caption">
+    <slot />
+  </div>
+</details>

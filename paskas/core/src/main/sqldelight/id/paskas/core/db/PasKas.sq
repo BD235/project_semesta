@@ -1,0 +1,195 @@
+-- =====================================================================
+-- 7.1 LOG DAN SINKRONISASI (Sumber Kebenaran Append-Only)
+-- =====================================================================
+CREATE TABLE event (
+  id TEXT NOT NULL PRIMARY KEY,
+  book_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  device_seq INTEGER NOT NULL,
+  hlc TEXT NOT NULL,
+  type TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  schema_version INTEGER NOT NULL DEFAULT 1,
+  payload TEXT NOT NULL,
+  created_at_ms INTEGER NOT NULL,
+  UNIQUE (device_id, device_seq)
+);
+CREATE INDEX event_order ON event(book_id, hlc, device_id);
+CREATE INDEX event_entity ON event(entity_id);
+
+CREATE TABLE device (
+  device_id TEXT NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL,
+  is_this_device INTEGER NOT NULL DEFAULT 0,
+  added_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE sync_state (
+  book_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  last_applied_seq INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (book_id, device_id)
+);
+
+-- =====================================================================
+-- 7.2 PROYEKSI INTI (Dihitung Ulang dari Event Log)
+-- =====================================================================
+CREATE TABLE book (
+  id TEXT NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,            -- PERSONAL, FAMILY, BUSINESS
+  currency_code TEXT NOT NULL DEFAULT 'IDR',
+  archived INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE currency (
+  code TEXT NOT NULL PRIMARY KEY,
+  minor_unit_digits INTEGER NOT NULL   -- IDR = 0, USD = 2
+);
+
+CREATE TABLE account (
+  id TEXT NOT NULL PRIMARY KEY,
+  book_id TEXT NOT NULL,
+  kind TEXT NOT NULL,            -- WALLET, INCOME_CAT, EXPENSE_CAT
+  wallet_type TEXT,              -- CASH, BANK, EWALLET, CREDIT_CARD, PAYLATER
+  name TEXT NOT NULL,
+  parent_id TEXT,
+  icon TEXT,
+  color TEXT,
+  currency_code TEXT NOT NULL DEFAULT 'IDR',
+  opening_balance_minor INTEGER NOT NULL DEFAULT 0,
+  credit_limit_minor INTEGER,
+  billing_day INTEGER,
+  due_day INTEGER,
+  archived INTEGER NOT NULL DEFAULT 0,
+  last_hlc TEXT NOT NULL
+);
+
+CREATE TABLE txn (
+  id TEXT NOT NULL PRIMARY KEY,
+  book_id TEXT NOT NULL,
+  kind TEXT NOT NULL,            -- INCOME, EXPENSE, TRANSFER
+  occurred_at_ms INTEGER NOT NULL,
+  note TEXT,
+  source TEXT NOT NULL,          -- MANUAL, AI_TEXT, AI_VOICE, OCR, NOTIFICATION, RECURRING, IMPORT
+  confidence REAL,
+  attachment_path TEXT,
+  merchant_key TEXT,
+  voided INTEGER NOT NULL DEFAULT 0,
+  last_hlc TEXT NOT NULL
+);
+CREATE INDEX txn_time ON txn(book_id, occurred_at_ms);
+
+CREATE TABLE posting (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  txn_id TEXT NOT NULL,
+  account_id TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL
+);
+CREATE INDEX posting_txn ON posting(txn_id);
+CREATE INDEX posting_account ON posting(account_id);
+
+-- =====================================================================
+-- 7.3 PROYEKSI MODUL
+-- =====================================================================
+CREATE TABLE budget (
+  id TEXT NOT NULL PRIMARY KEY,
+  book_id TEXT NOT NULL,
+  account_id TEXT NOT NULL,      -- kategori pengeluaran
+  period TEXT NOT NULL,          -- MONTH, WEEK
+  limit_minor INTEGER NOT NULL,
+  last_hlc TEXT NOT NULL
+);
+
+CREATE TABLE debt (
+  id TEXT NOT NULL PRIMARY KEY,
+  book_id TEXT NOT NULL,
+  direction TEXT NOT NULL,       -- I_OWE, OWED_TO_ME
+  person_name TEXT NOT NULL,
+  phone TEXT,
+  principal_minor INTEGER NOT NULL,
+  due_at_ms INTEGER,
+  closed INTEGER NOT NULL DEFAULT 0,
+  last_hlc TEXT NOT NULL
+);
+
+CREATE TABLE debt_payment (
+  id TEXT NOT NULL PRIMARY KEY,
+  debt_id TEXT NOT NULL,
+  txn_id TEXT,
+  amount_minor INTEGER NOT NULL,
+  paid_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE goal (
+  id TEXT NOT NULL PRIMARY KEY,
+  book_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  target_minor INTEGER NOT NULL,
+  target_date_ms INTEGER,
+  closed INTEGER NOT NULL DEFAULT 0,
+  last_hlc TEXT NOT NULL
+);
+
+CREATE TABLE goal_contribution (
+  id TEXT NOT NULL PRIMARY KEY,
+  goal_id TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL,
+  at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE recurring_rule (
+  id TEXT NOT NULL PRIMARY KEY,
+  book_id TEXT NOT NULL,
+  template_payload TEXT NOT NULL,   -- JSON transaksi contoh
+  frequency TEXT NOT NULL,          -- DAILY, WEEKLY, MONTHLY, YEARLY
+  day_param INTEGER,
+  next_run_ms INTEGER NOT NULL,
+  stopped INTEGER NOT NULL DEFAULT 0,
+  last_hlc TEXT NOT NULL
+);
+
+CREATE TABLE category_rule (
+  merchant_key TEXT NOT NULL,
+  book_id TEXT NOT NULL,
+  account_id TEXT NOT NULL,
+  hit_count INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (book_id, merchant_key)
+);
+
+CREATE TABLE module_setting (
+  module_key TEXT NOT NULL PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0
+);
+
+-- =====================================================================
+-- QUERIES
+-- =====================================================================
+insertEvent:
+INSERT OR IGNORE INTO event(
+  id, book_id, device_id, device_seq, hlc, type, entity_id, schema_version, payload, created_at_ms
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+eventsByBookOrdered:
+SELECT * FROM event
+WHERE book_id = ?
+ORDER BY hlc ASC, device_id ASC;
+
+walletBalances:
+SELECT a.id, a.name, a.wallet_type, a.currency_code, a.credit_limit_minor,
+  a.opening_balance_minor +
+  COALESCE(SUM(CASE WHEN t.voided = 0 THEN p.amount_minor ELSE 0 END), 0) AS balance_minor
+FROM account a
+LEFT JOIN posting p ON p.account_id = a.id
+LEFT JOIN txn t ON t.id = p.txn_id
+WHERE a.book_id = ? AND a.kind = 'WALLET' AND a.archived = 0
+GROUP BY a.id;
+
+categoryTotalsInPeriod:
+SELECT a.id, a.name, a.kind,
+  COALESCE(SUM(CASE WHEN t.voided = 0 THEN p.amount_minor ELSE 0 END), 0) AS total_minor
+FROM account a
+LEFT JOIN posting p ON p.account_id = a.id
+LEFT JOIN txn t ON t.id = p.txn_id AND t.occurred_at_ms BETWEEN ? AND ?
+WHERE a.book_id = ? AND a.kind IN ('EXPENSE_CAT', 'INCOME_CAT') AND a.archived = 0
+GROUP BY a.id;

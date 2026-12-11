@@ -1,0 +1,39 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'input'> {
+  progress?: number; // 0 - 100
+  showProgress?: boolean;
+}
+
+const {
+  progress = 0,
+  showProgress = false,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div class="w-full space-y-1.5">
+  <input
+    type="file"
+    class:list={[
+      'file-input w-full rounded-[var(--radius-field)] border border-ink bg-base-100 text-base-content text-caption',
+      className,
+    ]}
+    {...rest}
+  />
+  {showProgress && (
+    <div class="w-full space-y-1">
+      <progress
+        class="progress progress-primary w-full h-1.5 rounded-full"
+        value={progress}
+        max="100"
+      />
+      <div class="flex justify-between text-caption font-tabular text-base-content/70">
+        <span>Mengunggah berkas...</span>
+        <span>{progress}%</span>
+      </div>
+    </div>
+  )}
+</div>

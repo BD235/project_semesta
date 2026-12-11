@@ -1,0 +1,36 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  selectedPeriod: string; // '7d' | '30d' | '90d' | 'all'
+  baseUrl?: string;
+}
+
+const { selectedPeriod = '30d', baseUrl = '/admin', class: className, ...rest } = Astro.props;
+
+const periods = [
+  { value: '7d', label: '7 Hari Terakhir' },
+  { value: '30d', label: '30 Hari' },
+  { value: '90d', label: '90 Hari' },
+  { value: 'all', label: 'Semua Periode' },
+];
+---
+
+<div class:list={['inline-flex items-center gap-1 bg-base-200 p-1 rounded-[var(--radius-field)] border border-ink', className]} {...rest}>
+  {periods.map((p) => {
+    const isActive = selectedPeriod === p.value;
+    return (
+      <a
+        href={`${baseUrl}?period=${p.value}`}
+        class:list={[
+          'px-3 py-1.5 rounded-md text-caption font-semibold transition-all duration-150 whitespace-nowrap min-h-[36px] inline-flex items-center justify-center',
+          isActive
+            ? 'bg-base-100 text-primary shadow-xs font-bold'
+            : 'text-base-content/70 hover:text-base-content',
+        ]}
+      >
+        {p.label}
+      </a>
+    );
+  })}
+</div>

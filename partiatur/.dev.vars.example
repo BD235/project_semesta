@@ -1,0 +1,76 @@
+# ==============================================================================
+# PARTIATUR — TEMPLATE VARIABEL LINGKUNGAN PENGEMBANGAN (.dev.vars.example)
+# Salin berkas ini ke `.dev.vars` (untuk Cloudflare Miniflare / Astro dev)
+# dan `.env` (untuk Vite / script tooling lokal).
+# JANGAN PERNAH commit berkas `.dev.vars` atau `.env` yang berisi kredensial asli!
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Lingkungan & Server
+# ------------------------------------------------------------------------------
+ENV=development
+PUBLIC_SITE_URL=http://localhost:4321
+
+# ------------------------------------------------------------------------------
+# 2. Database Supabase (PostgreSQL + Auth + Storage + Sessions)
+# Digunakan untuk:
+# - Autentikasi Pengguna & Admin (login, pendaftaran, role liturgi)
+# - Notifikasi akun pengguna (pembayaran lunas, unduhan siap)
+# - Penyimpanan master PDF & pratinjau
+# Dapat diambil dari: Supabase Dashboard -> Project Settings -> API
+# ------------------------------------------------------------------------------
+PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+# Koneksi langsung PostgreSQL Supabase (Port 5432 Direct / 6543 Transaction Pooler)
+# Opsional: digunakan bila menjalankan migrasi Drizzle langsung ke Supabase
+# Format: postgresql://postgres.[project-ref]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres
+SUPABASE_DB_URL=postgresql://postgres:your-db-password@db.your-project-ref.supabase.co:5432/postgres
+
+# ------------------------------------------------------------------------------
+# 3. Manajemen Sesi Pengguna & Otorisasi Admin
+# ------------------------------------------------------------------------------
+# Kunci enkripsi HMAC-SHA256 (min. 32 karakter) untuk menandatangani cookie sesi HttpOnly
+# (partiatur_session). Digunakan untuk menyimpan sesi masuk dan pembelian.
+# Generate: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+USER_SESSION_SECRET=ganti-dengan-string-acak-rahasia-minimal-32-karakter
+
+# Alamat email administrator aplikasi (sesuai data user di Supabase atau lokal)
+ADMIN_EMAIL=admin@liturginotes.internal
+
+# Cloudflare Zero Trust Access (diisi saat deployment staging/production)
+CF_ACCESS_TEAM_DOMAIN=https://liturginotes.cloudflareaccess.com
+CF_ACCESS_AUD=aud-placeholder
+
+# ------------------------------------------------------------------------------
+# 4. Pembayaran & Transaksi QRIS (Midtrans)
+# Mode: "mock" (otomatis berhasil untuk testing lokal) atau "midtrans" (sandbox/production)
+# ------------------------------------------------------------------------------
+PAYMENT_PROVIDER=mock
+MIDTRANS_SERVER_KEY=SB-Mid-server-YOUR_SANDBOX_KEY
+MIDTRANS_CLIENT_KEY=SB-Mid-client-YOUR_SANDBOX_KEY
+MIDTRANS_IS_PRODUCTION=false
+
+# ------------------------------------------------------------------------------
+# 5. Keamanan Bot (Cloudflare Turnstile)
+# Gunakan test key resmi Cloudflare untuk mode dev lokal ("Always Pass"):
+# ------------------------------------------------------------------------------
+PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
+# ------------------------------------------------------------------------------
+# 6. Notifikasi Email & Layanan Pengguna
+# Provider: "mock" (log console lokal) atau "resend" (kirim email asli)
+# ------------------------------------------------------------------------------
+EMAIL_PROVIDER=mock
+RESEND_API_KEY=re_your_resend_api_key
+EMAIL_FROM=Partiatur <noreply@partiatur.com>
+WHATSAPP_SUPPORT_NUMBER=6281234567890
+
+# ------------------------------------------------------------------------------
+# 7. Cloudflare R2 Storage (S3 API Credentials untuk Master PDF & Asset)
+# ------------------------------------------------------------------------------
+R2_ACCOUNT_ID=your_cloudflare_account_id
+R2_ACCESS_KEY_ID=your_r2_access_key_id
+R2_SECRET_ACCESS_KEY=your_r2_secret_access_key

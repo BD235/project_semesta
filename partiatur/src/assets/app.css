@@ -1,0 +1,336 @@
+@import "tailwindcss";
+@import "@fontsource/source-serif-4/latin-600.css";
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/source-sans-3/latin-600.css";
+@import "@fontsource/source-sans-3/latin-700.css";
+
+@plugin "daisyui" {
+  themes: none;
+}
+
+/* ==========================================================================
+   PARTIATUR DESIGN SYSTEM TOKENS — EDITORIAL PRINT EDITION (DESIGN.md)
+   ========================================================================== */
+
+/* Tema Terang Editorial Kertas (Default) */
+:root,
+[data-theme="partiatur-light"] {
+  color-scheme: light;
+
+  /* Kanvas Meja Luar & Kertas Partitur */
+  --color-canvas-outer: #E5D5BE;
+  --color-base-100: #FDF5E2;
+  --color-base-200: #F5E9CE;
+  --color-base-300: #E8D8B8;
+  --color-base-content: #1A1714;
+
+  /* Aksen Utama: Burnt Orange (Kontras 4.61:1 dengan #1A1714) */
+  --color-primary: #F2702C;
+  --color-primary-content: #1A1714;
+  --color-primary-ink: #B8430A;
+
+  /* Aksen Kedua / Banner Kepala: Mustard Gold (Kontras 10.5:1 dengan #1A1714) */
+  --color-secondary: #F3D53B;
+  --color-secondary-content: #1A1714;
+
+  --color-accent: #F2702C;
+  --color-accent-content: #1A1714;
+
+  --color-neutral: #1A1714;
+  --color-neutral-content: #FDF5E2;
+
+  --color-success: #266342;
+  --color-success-content: #FDF5E2;
+
+  /* Warning disesuaikan ke #9E5D15 untuk rasio kontras WCAG AA pada base-100 */
+  --color-warning: #9E5D15;
+  --color-warning-content: #FDF5E2;
+
+  --color-error: #A32A2A;
+  --color-error-content: #FDF5E2;
+
+  --color-info: #23537A;
+  --color-info-content: #FDF5E2;
+
+  /* Dekoratif Emas & Garis Tinta Tegas 1px */
+  --color-gold: #B8893B;
+  --color-border-subtle: #1A1714;
+  --color-border-muted: rgba(26, 23, 20, 0.22);
+
+  /* Bentuk & Garis Siku Editorial (DESIGN.md Bagian 6) */
+  --radius-selector: 0px;
+  --radius-field: 0px;
+  --radius-box: 0px;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+
+  /* Warna Liturgi */
+  --liturgical-advent: #5B3A7A;
+  --liturgical-lent: #5B3A7A;
+  --liturgical-christmas: #B8893B;
+  --liturgical-easter: #B8893B;
+  --liturgical-ordinary: #3E6B48;
+  --liturgical-holy-week: #A12B2B;
+}
+
+/* Tema Gelap (Aktif saat dipilih melalui pengaturan tema data-theme="partiatur-dark") */
+[data-theme="partiatur-dark"] {
+  color-scheme: dark;
+
+  --color-canvas-outer: #0E0C0A;
+  --color-base-100: #181512;
+  --color-base-200: #221E19;
+  --color-base-300: #2E2822;
+  --color-base-content: #F5EBD6;
+
+  --color-primary: #F2702C;
+  --color-primary-content: #181512;
+  --color-primary-ink: #F58D56;
+
+  --color-secondary: #D4B429;
+  --color-secondary-content: #181512;
+
+  --color-accent: #F2702C;
+  --color-accent-content: #181512;
+
+  --color-neutral: #2E2822;
+  --color-neutral-content: #F5EBD6;
+
+  --color-success: #3E8A5E;
+  --color-success-content: #101820;
+
+  --color-warning: #C47A25;
+  --color-warning-content: #101820;
+
+  --color-error: #C43B3B;
+  --color-error-content: #101820;
+
+  --color-info: #5C95C6;
+  --color-info-content: #101820;
+
+  --color-gold: #D4A759;
+  --color-border-subtle: #4A4137;
+  --color-border-muted: rgba(245, 235, 214, 0.2);
+
+  --radius-selector: 0px;
+  --radius-field: 0px;
+  --radius-box: 0px;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+
+  --liturgical-advent: #8E65B5;
+  --liturgical-lent: #8E65B5;
+  --liturgical-christmas: #D4A759;
+  --liturgical-easter: #D4A759;
+  --liturgical-ordinary: #528F60;
+  --liturgical-holy-week: #C94949;
+}
+
+/* ==========================================================================
+   TIPOGRAFI & GLOBAL STYLES (DESIGN.md Bagian 3)
+   ========================================================================== */
+
+body {
+  font-family: 'Source Sans 3', system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  color: var(--color-base-content);
+  background-color: var(--color-base-100);
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-serif-liturgical {
+  font-family: 'Source Serif 4', Georgia, serif;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.font-editorial-mono {
+  font-family: 'DM Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Skala Tipografi Token */
+.text-h1 {
+  font-size: 1.75rem;
+  /* 28px */
+  line-height: 1.2;
+}
+
+@media (min-width: 768px) {
+  .text-h1 {
+    font-size: 2.25rem;
+    /* 36px */
+  }
+}
+
+.text-h2 {
+  font-size: 1.375rem;
+  /* 22px */
+  line-height: 1.25;
+}
+
+@media (min-width: 768px) {
+  .text-h2 {
+    font-size: 1.75rem;
+    /* 28px */
+  }
+}
+
+.text-h3 {
+  font-size: 1.125rem;
+  /* 18px */
+  line-height: 1.3;
+}
+
+@media (min-width: 768px) {
+  .text-h3 {
+    font-size: 1.25rem;
+    /* 20px */
+  }
+}
+
+.text-body {
+  font-size: 1rem;
+  /* 16px */
+  line-height: 1.6;
+}
+
+.text-caption {
+  font-size: 0.875rem;
+  /* 14px minimum untuk informasi penting */
+  line-height: 1.5;
+}
+
+.text-badge {
+  font-size: 0.75rem;
+  /* 12px dekoratif badge & label navigasi kompak */
+  line-height: 1.35;
+}
+
+/* Angka Tabular untuk Harga & Nomor Halaman */
+.font-tabular,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Garis Tinta Tegas 1px (Editorial Grid) */
+.border-ink {
+  border-color: var(--color-border-subtle);
+}
+
+.divide-ink > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--color-border-subtle);
+}
+
+.bg-banner {
+  background-color: var(--color-secondary);
+  color: var(--color-secondary-content);
+}
+
+.bg-canvas-outer {
+  background-color: var(--color-canvas-outer);
+}
+
+.text-primary-ink {
+  color: var(--color-primary-ink);
+}
+
+/* Standarisasi Tombol, Input, dan Kartu Bergaya Editorial Print */
+.btn {
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.btn-primary:hover {
+  background-color: #E05E1B;
+  border-color: var(--color-border-subtle);
+}
+
+.btn-secondary {
+  background-color: var(--color-secondary);
+  color: var(--color-secondary-content);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.btn-outline {
+  background-color: var(--color-base-100);
+  color: var(--color-base-content);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.btn-outline:hover {
+  background-color: var(--color-base-200);
+  color: var(--color-base-content);
+  border-color: var(--color-border-subtle);
+}
+
+.input,
+.select,
+.textarea,
+.badge,
+.card,
+.modal-box {
+  border-radius: 0px;
+}
+
+/* Hilangkan scrollbar pada deretan tab masa liturgi */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Proteksi Cetak untuk Canvas Pratinjau (US-03.4) */
+@media print {
+  .no-print,
+  .preview-protected-canvas {
+    display: none !important;
+  }
+
+  .print-only-notice {
+    display: block !important;
+  }
+}
+
+.print-only-notice {
+  display: none;
+}
+
+/* Watermark styles (US-03.2) */
+.score-watermark {
+  pointer-events: none;
+  user-select: none;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(26, 23, 20, 0.035) 0,
+    rgba(26, 23, 20, 0.035) 120px,
+    transparent 120px,
+    transparent 240px
+  );
+}
+
+/* Dukung prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

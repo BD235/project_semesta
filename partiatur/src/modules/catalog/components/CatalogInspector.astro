@@ -1,0 +1,208 @@
+---
+import { formatRupiah, resolveScoreImageUrl } from '../../shared/lib/format';
+import { getLiturgicalSeasonMeta } from '../../shared/lib/status';
+import { Download, ExternalLink, ListMusic, Play, Music, X, FileText } from 'lucide-astro';
+
+export interface Props {
+  score?: {
+    slug: string;
+    title: string;
+    composer: string;
+    arranger?: string | null;
+    liturgicalSeason: string;
+    songCategory: string;
+    notationFormat: string;
+    keySignature: string;
+    pageCount: number;
+    price: number;
+    isFree: boolean;
+    coverImagePath?: string | null;
+    description?: string | null;
+  } | null;
+}
+
+const { score } = Astro.props;
+
+const formattedPrice = score ? formatRupiah(score.price, 'Gratis') : 'Rp 25.000';
+const seasonMeta = getLiturgicalSeasonMeta(score?.liturgicalSeason || 'natal');
+const coverUrl = resolveScoreImageUrl(score?.coverImagePath);
+const detailHref = score ? `/partitur/${score.slug}` : '/katalog';
+const transposeHref = score
+  ? `/jasa-tulis?ref=${encodeURIComponent(score.slug)}&key=${encodeURIComponent(score.keySignature)}`
+  : '/jasa-tulis';
+---
+
+<div class="p-5 sm:p-6 sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto space-y-5 font-editorial-mono">
+  {/* 1. PENINJAU PARTITUR (Bar Atas Panel Kanan + Tombol Tutup X) */}
+  <div class="flex items-center justify-between pb-3 border-b border-ink">
+    <span class="text-caption font-bold uppercase tracking-wider text-base-content flex items-center gap-1.5">
+      <FileText class="w-4 h-4 stroke-[2]" />
+      <span>Peninjau Partitur</span>
+    </span>
+    <button
+      type="button"
+      data-inspector-close
+      class="w-8 h-8 flex items-center justify-center bg-base-100 hover:bg-base-200 border border-ink cursor-pointer"
+      aria-label="Tutup panel peninjau partitur"
+      title="Tutup Panel Kanan"
+    >
+      <X class="w-4 h-4 stroke-[2]" />
+    </button>
+  </div>
+
+  {/* 2. JUDUL PARTITURNYA (Judul, Komposer, & Aransemen) */}
+  <div class="space-y-1">
+    <h2
+      id="inspector-score-title"
+      class="font-editorial-mono text-h3 font-bold text-base-content leading-snug"
+    >
+      {score ? score.title : 'Pilih Partitur Koor'}
+    </h2>
+    <p class="text-caption text-base-content/85">
+      Oleh: <span id="inspector-score-composer" class="underline font-semibold">{score ? score.composer : 'Tim Liturgi Partiatur'}</span>
+    </p>
+    <p class="text-caption text-base-content/75">
+      Aransemen: <span id="inspector-score-arranger" class="underline">{score?.arranger || 'Paduan Suara SATB'}</span>
+    </p>
+  </div>
+
+  {/* 3. PARTITURNYA SENDIRI (Satu Halaman Besar A4 untuk Meninjau Partitur) */}
+  <div class="space-y-1.5">
+    <div class="flex items-center justify-between text-badge font-bold text-base-content/80">
+      <span>HALAMAN 01 — PRATINJAU PARTITUR</span>
+      <span id="inspector-sheet-badge" class="px-1.5 py-0.5 bg-secondary border border-ink text-base-content">
+        {score ? `${score.pageCount} Hlm • Kunci ${score.keySignature}` : 'A4'}
+      </span>
+    </div>
+
+    <a
+      id="inspector-sheet-link"
+      href={detailHref}
+      class="block p-2 w-full aspect-[1/1.414] bg-base-100 border border-ink overflow-hidden group"
+      title="Klik untuk membuka halaman penuh partitur"
+    >
+      <div class="w-full h-full border border-ink/25 bg-base-200/60 relative flex items-center justify-center overflow-hidden">
+        <img
+          id="inspector-sheet-img"
+          src={coverUrl || ''}
+          data-score-img
+          alt={score ? `Lembar partitur ${score.title}` : 'Lembar partitur'}
+          class:list={[
+            'w-full h-full object-contain transition-transform duration-200 group-hover:scale-102',
+            coverUrl ? 'block' : 'hidden',
+          ]}
+        />
+        <div
+          id="inspector-sheet-fallback"
+          data-score-fallback
+          class:list={[
+            'w-full h-full items-center justify-center select-none',
+            coverUrl ? 'hidden' : 'flex',
+          ]}
+        >
+          <div class="w-16 h-16 bg-primary border border-ink text-primary-content flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <Music class="w-8 h-8 stroke-[2]" />
+          </div>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  {/* 4. KOMPONEN LAIN TETAP: Dua Tombol Penuh Bertumpuk (Outlined + Burnt Orange CTA) */}
+  <div class="space-y-2.5">
+    <a
+      id="inspector-link-preview"
+      href={detailHref}
+      class="btn btn-outline w-full min-h-[42px] border border-ink font-editorial-mono text-caption font-semibold flex items-center justify-center"
+    >
+      Buka Hamparan 2 Halaman Penuh
+    </a>
+
+    <a
+      id="inspector-link-buy"
+      href={detailHref}
+      class="btn btn-primary w-full min-h-[44px] border border-ink font-editorial-mono text-caption font-bold flex items-center justify-center gap-2"
+    >
+      <Play class="w-4 h-4 stroke-[2]" />
+      <span id="inspector-cta-text">Beli / Unduh ({formattedPrice})</span>
+    </a>
+  </div>
+
+  {/* 5. Kisi 3-Kotak Bersekat Tegas (Unduh PDF | Detail | Jasa Nada) */}
+  <div class="grid grid-cols-3 border border-ink divide-x divide-ink bg-base-100 text-center">
+    <a
+      id="inspector-link-download"
+      href={detailHref}
+      class="py-3 px-2 flex flex-col items-center justify-center gap-1.5 hover:bg-base-200 transition-colors"
+    >
+      <Download class="w-4 h-4 stroke-[1.75]" />
+      <span class="text-caption font-medium">Unduh PDF</span>
+    </a>
+
+    <a
+      id="inspector-link-fullpage"
+      href={detailHref}
+      class="py-3 px-2 flex flex-col items-center justify-center gap-1.5 hover:bg-base-200 transition-colors"
+    >
+      <ExternalLink class="w-4 h-4 stroke-[1.75]" />
+      <span class="text-caption font-medium">Detail</span>
+    </a>
+
+    <a
+      id="inspector-link-transpose"
+      href={transposeHref}
+      class="py-3 px-2 flex flex-col items-center justify-center gap-1.5 hover:bg-base-200 transition-colors"
+    >
+      <ListMusic class="w-4 h-4 stroke-[1.75]" />
+      <span class="text-caption font-medium">Jasa Nada</span>
+    </a>
+  </div>
+
+  {/* 6. Tabel Metadata Baris-ke-Baris */}
+  <dl class="space-y-2 text-caption pt-1">
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Kualitas</dt>
+      <dd class="col-span-2 font-bold text-base-content">★★★★★ (PDF A4)</dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Panjang</dt>
+      <dd id="inspector-score-pages" class="col-span-2 font-semibold text-base-content font-tabular">
+        {score ? `${score.pageCount} Halaman` : '4 Halaman'}
+      </dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Format</dt>
+      <dd id="inspector-score-format" class="col-span-2 font-semibold text-base-content">
+        {score ? score.notationFormat.replace('_', ' ').toUpperCase() : 'SATB & ORGAN'}
+      </dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Nada Dasar</dt>
+      <dd id="inspector-score-key" class="col-span-2 font-semibold text-base-content">
+        {score ? `Kunci ${score.keySignature}` : 'Kunci C / G'}
+      </dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Masa</dt>
+      <dd id="inspector-score-season" class="col-span-2 font-semibold text-base-content">
+        Masa {seasonMeta.name}
+      </dd>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <dt class="text-base-content/70">Harga</dt>
+      <dd id="inspector-score-price" class="col-span-2 font-bold text-primary-ink font-tabular">
+        {formattedPrice}
+      </dd>
+    </div>
+  </dl>
+
+  {/* 7. Garis Pemisah Tegas + Sinopsis / Deskripsi Partitur */}
+  <div class="pt-4 border-t border-ink space-y-2.5 text-caption text-base-content/85 leading-relaxed">
+    <p id="inspector-score-desc">
+      {score?.description ||
+        (score
+          ? `Partitur musik liturgi "${score.title}" karya ${score.composer} untuk perayaan Masa ${seasonMeta.name}. Tersedia dalam format PDF A4 siap cetak (${score.pageCount} halaman, kunci nada ${score.keySignature}).`
+          : 'Klik salah satu partitur di sebelah kiri untuk melihat hasil bukaan partitur langsung di panel kanan ini.')}
+    </p>
+  </div>
+</div>

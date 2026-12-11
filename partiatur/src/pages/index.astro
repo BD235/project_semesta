@@ -1,0 +1,322 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ScoreCard from '../modules/catalog/components/ScoreCard.astro';
+import CatalogInspector from '../modules/catalog/components/CatalogInspector.astro';
+import Alert from '../modules/shared/ui/Alert.astro';
+import EmptyState from '../modules/shared/ui/EmptyState.astro';
+import { getDb } from '../modules/shared/db/client';
+import { scores } from '../modules/shared/db/schema';
+import { eq, desc } from 'drizzle-orm';
+import { env } from 'cloudflare:workers';
+import { LITURGICAL_SEASON_MAP } from '../modules/shared/lib/status';
+import {
+  Search,
+  Music,
+  BookOpen,
+  PenTool,
+  Download,
+  ArrowRight,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+let featuredScores: Array<typeof scores.$inferSelect> = [];
+let dbError: string | null = null;
+
+try {
+  if (env?.DB) {
+    const db = getDb(env.DB);
+    featuredScores = await db
+      .select()
+      .from(scores)
+      .where(eq(scores.status, 'published'))
+      .orderBy(desc(scores.createdAt))
+      .limit(9);
+  }
+} catch (e) {
+  dbError = e instanceof Error ? e.message : 'Gagal memuat partitur';
+}
+
+const popularRow = featuredScores.slice(0, 5);
+const recommendedRow = featuredScores.slice(0, 4);
+const firstScore = featuredScores[0] || null;
+
+const liturgicalSeasonsList = Object.values(LITURGICAL_SEASON_MAP);
+
+const categoryPills = [
+  { label: 'Semua Karya', href: '/katalog', active: true },
+  { label: 'Adven', href: '/katalog/adven', active: false },
+  { label: 'Natal', href: '/katalog/natal', active: false },
+  { label: 'Prapaskah', href: '/katalog/prapaskah', active: false },
+  { label: 'Pekan Suci', href: '/katalog/pekan_suci', active: false },
+  { label: 'Paskah', href: '/katalog/paskah', active: false },
+  { label: 'Masa Biasa', href: '/katalog/biasa', active: false },
+  { label: 'Melodi Gratis', href: '/katalog?status=free', active: false },
+  { label: 'Jasa Notasi', href: '/jasa-tulis', active: false },
+];
+---
+
+<BaseLayout
+  title="Partiatur — Partitur & Aransemen Musik Liturgi Katolik"
+  description="Perpustakaan digital partitur lagu liturgi Katolik terkurasi menurut kalender liturgi Gereja. Melodi pokok gratis untuk umat, aransemen paduan suara SATB lengkap via QRIS instan."
+>
+  {/* Slot Inspektor Kanan Desktop (Sesuai Referensi Gambar 2) */}
+  <CatalogInspector slot="inspector" score={firstScore} />
+
+  <div class="space-y-8 pb-8 font-editorial-mono">
+    {/* 1. Banner Pencarian Kuning Mustard pada Mobile (< md, Sesuai Gambar 5 Kiri) */}
+    <section class="md:hidden -mx-4 sm:-mx-6 -mt-6 px-4 sm:px-6 py-5 bg-banner border-b border-ink space-y-3">
+      <h1 class="font-editorial-mono text-h2 font-bold text-base-content">
+        Cari Partitur
+      </h1>
+      <form action="/katalog" method="GET">
+        <label class="bg-base-100 border border-ink h-11 px-3.5 flex items-center gap-2.5">
+          <Search class="w-4 h-4 stroke-[2] text-base-content shrink-0" />
+          <input
+            type="search"
+            name="q"
+            placeholder="Judul lagu, komposer, atau masa..."
+            aria-label="Cari partitur lagu"
+            class="w-full bg-transparent text-caption font-editorial-mono text-base-content placeholder:text-base-content/60 focus:outline-hidden"
+          />
+        </label>
+      </form>
+    </section>
+
+    {/* 2. Deretan Tab Kategori Berbingkai Tegas (Sesuai "Categories: [Everything] [Ebooks]..." Gambar 1 & 2) */}
+    <section class="space-y-3" aria-labelledby="categories-heading">
+      <div class="flex items-center justify-between">
+        <h2 id="categories-heading" class="font-editorial-mono text-h3 font-bold text-base-content">
+          Kategori Liturgi
+        </h2>
+        <span class="hidden sm:inline text-caption text-base-content/70">
+          Pilih masa liturgi atau layanan
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+        {categoryPills.map((pill) => (
+          <a
+            href={pill.href}
+            class:list={[
+              'min-h-[36px] px-4 py-1.5 border border-ink text-caption font-semibold whitespace-nowrap transition-colors inline-flex items-center justify-center shrink-0',
+              pill.active
+                ? 'bg-primary text-primary-content font-bold'
+                : 'bg-base-100 text-base-content hover:bg-base-200',
+            ]}
+          >
+            {pill.label}
+          </a>
+        ))}
+      </div>
+    </section>
+
+    {/* State Galat Basis Data */}
+    {dbError && (
+      <Alert variant="warning" title="Pemberitahuan Sistem">
+        Koneksi ke basis data sedang diperbarui. Menampilkan data cadangan katalog.
+      </Alert>
+    )}
+
+    {/* State Kosong */}
+    {featuredScores.length === 0 && !dbError && (
+      <EmptyState
+        title="Belum Ada Partitur yang Diterbitkan"
+        description="Katalog partitur sedang dipersiapkan oleh tim kurasi liturgi."
+        actionText="Buka Halaman Katalog"
+        actionHref="/katalog"
+      />
+    )}
+
+    {/* 3. Rak Pertama: Partitur Populer & Terbaru (Sesuai "Popular Books" Gambar 1 & 2) */}
+    {popularRow.length > 0 && (
+      <section class="space-y-4" aria-labelledby="popular-heading">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 id="popular-heading" class="font-editorial-mono text-h3 font-bold text-base-content">
+            Partitur Populer
+          </h2>
+          <a
+            href="/katalog"
+            class="text-caption font-semibold text-base-content underline hover:text-primary-ink"
+          >
+            selengkapnya
+          </a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4">
+          {popularRow.map((score) => (
+            <ScoreCard score={score} />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {/* 4. Rak Kedua: Rekomendasi Aransemen Koor SATB & Organ (Sesuai "Recommended Audiobook" Gambar 1 & 2) */}
+    {recommendedRow.length > 0 && (
+      <section class="space-y-4 pt-2" aria-labelledby="recommended-heading">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 id="recommended-heading" class="font-editorial-mono text-h3 font-bold text-base-content">
+            Rekomendasi Aransemen Koor
+          </h2>
+          <a
+            href="/katalog?format=satb"
+            class="text-caption font-semibold text-base-content underline hover:text-primary-ink"
+          >
+            selengkapnya
+          </a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {recommendedRow.map((score) => (
+            <ScoreCard score={score} />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {/* 5. Indeks Masa Liturgi & Layanan Sistem (Sesuai Daftar Baris Berikon pada Gambar 5 Kiri) */}
+    <section class="space-y-3 pt-4 border-t border-ink" aria-labelledby="directory-heading">
+      <div class="flex items-baseline justify-between">
+        <h2 id="directory-heading" class="font-editorial-mono text-h3 font-bold text-base-content">
+          Indeks Masa Liturgi & Layanan
+        </h2>
+        <a href="/katalog" class="text-caption underline hover:text-primary-ink">
+          semua katalog
+        </a>
+      </div>
+
+      <div class="divide-y divide-ink border-y border-ink bg-base-100">
+        {liturgicalSeasonsList.map((season) => (
+          <a
+            href={`/katalog/${season.code}`}
+            class="py-3.5 px-2 flex items-center justify-between gap-4 hover:bg-base-200 transition-colors group"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-8 h-8 border border-ink bg-base-100 flex items-center justify-center shrink-0">
+                <Music class="w-4 h-4 stroke-[1.75] text-base-content" />
+              </div>
+              <div class="min-w-0">
+                <span class="font-bold text-caption text-base-content block group-hover:underline">
+                  Masa {season.name}
+                </span>
+                <span class="text-caption text-base-content/70 block truncate">
+                  {season.description}
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span
+                class="w-3 h-3 border border-ink"
+                style={`background-color: ${season.colorHex};`}
+                aria-hidden="true"
+              />
+              <ArrowRight class="w-4 h-4 stroke-[1.75] text-base-content" />
+            </div>
+          </a>
+        ))}
+
+        {/* Baris Layanan Jasa Transkripsi & SATB */}
+        <a
+          href="/jasa-tulis"
+          class="py-3.5 px-2 flex items-center justify-between gap-4 hover:bg-base-200 transition-colors group"
+        >
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-8 h-8 border border-ink bg-secondary flex items-center justify-center shrink-0">
+              <PenTool class="w-4 h-4 stroke-[1.75] text-base-content" />
+            </div>
+            <div class="min-w-0">
+              <span class="font-bold text-caption text-base-content block group-hover:underline">
+                Jasa Transkripsi Notasi & Aransemen SATB
+              </span>
+              <span class="text-caption text-base-content/70 block truncate">
+                Konversi naskah tulisan tangan/audio ke partitur digital rapi & iringan organ
+              </span>
+            </div>
+          </div>
+          <ArrowRight class="w-4 h-4 stroke-[1.75] text-base-content shrink-0" />
+        </a>
+
+        {/* Baris Pulihkan Unduhan */}
+        <a
+          href="/pesanan/pulihkan"
+          class="py-3.5 px-2 flex items-center justify-between gap-4 hover:bg-base-200 transition-colors group"
+        >
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-8 h-8 border border-ink bg-primary text-primary-content flex items-center justify-center shrink-0">
+              <Download class="w-4 h-4 stroke-[1.75]" />
+            </div>
+            <div class="min-w-0">
+              <span class="font-bold text-caption text-base-content block group-hover:underline">
+                Pulihkan & Kirim Ulang Tautan Unduh PDF
+              </span>
+              <span class="text-caption text-base-content/70 block truncate">
+                Akses kembali berkas master PDF pesanan QRIS yang telah lunas
+              </span>
+            </div>
+          </div>
+          <ArrowRight class="w-4 h-4 stroke-[1.75] text-base-content shrink-0" />
+        </a>
+
+        {/* Baris Edukasi & Blog */}
+        <a
+          href="/blog"
+          class="py-3.5 px-2 flex items-center justify-between gap-4 hover:bg-base-200 transition-colors group"
+        >
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-8 h-8 border border-ink bg-base-100 flex items-center justify-center shrink-0">
+              <BookOpen class="w-4 h-4 stroke-[1.75] text-base-content" />
+            </div>
+            <div class="min-w-0">
+              <span class="font-bold text-caption text-base-content block group-hover:underline">
+                Panduan Koor & Artikel Musik Liturgi
+              </span>
+              <span class="text-caption text-base-content/70 block truncate">
+                Kaidah pemilihan lagu misa, latihan vokal paduan suara, dan sejarah liturgi
+              </span>
+            </div>
+          </div>
+          <ArrowRight class="w-4 h-4 stroke-[1.75] text-base-content shrink-0" />
+        </a>
+      </div>
+    </section>
+
+    {/* 6. Kotak Alur Pembelian QRIS Tanpa Akun */}
+    <section class="border border-ink bg-base-200 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ink pb-4">
+        <div>
+          <h2 class="font-editorial-mono text-h3 font-bold text-base-content">
+            Pembelian QRIS Instan Tanpa Buat Akun
+          </h2>
+          <p class="text-caption text-base-content/75">
+            Dirancang praktis untuk dirigen dan organis menjelang latihan koor.
+          </p>
+        </div>
+        <a
+          href="/jasa-tulis"
+          class="btn btn-primary btn-sm min-h-[42px] px-5 border border-ink font-editorial-mono text-caption font-bold shrink-0"
+        >
+          Pesan Jasa Notasi
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-caption">
+        <div class="p-3.5 bg-base-100 border border-ink space-y-1">
+          <div class="font-bold text-primary-ink">01. Pilih Partitur</div>
+          <p class="text-base-content/80">Periksa lembar 1 jernih, nada dasar, dan jumlah halaman.</p>
+        </div>
+        <div class="p-3.5 bg-base-100 border border-ink space-y-1">
+          <div class="font-bold text-primary-ink">02. Scan QRIS</div>
+          <p class="text-base-content/80">Masukkan email dan pindai kode QRIS via m-Banking/e-Wallet.</p>
+        </div>
+        <div class="p-3.5 bg-base-100 border border-ink space-y-1">
+          <div class="font-bold text-primary-ink">03. Unduh Seketika</div>
+          <p class="text-base-content/80">Verifikasi otomatis 3 detik, master PDF langsung terbuka.</p>
+        </div>
+        <div class="p-3.5 bg-base-100 border border-ink space-y-1">
+          <div class="font-bold text-primary-ink">04. Tersimpan di Email</div>
+          <p class="text-base-content/80">Tautan hak unduh aktif 7 hari dikirimkan ke kotak masuk.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

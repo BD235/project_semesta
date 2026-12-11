@@ -1,0 +1,71 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import { ArrowRight, ShieldCheck } from 'lucide-astro';
+
+export const prerender = false;
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Kebijakan Hak Cipta & Kurasi' },
+];
+---
+
+<BaseLayout
+  title="Kebijakan Hak Cipta & Kurasi | Partiatur"
+  description="Kebijakan hak cipta terkait partitur dan musik yang dipublikasikan di platform Partiatur."
+>
+  <div class="max-w-3xl mx-auto space-y-6 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <article class="bg-base-100 rounded-[var(--radius-box)] border border-ink p-6 sm:p-10 space-y-6 shadow-sm">
+      <header class="space-y-2 border-b border-ink pb-5">
+        <h1 class="font-serif-liturgical text-h2 font-bold text-base-content">
+          Kebijakan Hak Cipta & Kurasi
+        </h1>
+        <p class="text-caption text-base-content/60">
+          Terakhir diperbarui: 09 Oktober 2026
+        </p>
+      </header>
+
+      <div class="space-y-6 text-caption sm:text-body text-base-content/85 leading-relaxed font-sans">
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            1. Integritas dan Kurasi Karya Liturgi
+          </h2>
+          <p>
+            Sebagian besar partitur yang tersedia di platform Partiatur merupakan hasil pengetikan ulang digital (typesetting modern), aransemen paduan suara orisinal, atau komposisi baru yang diizinkan untuk diedarkan bagi paduan suara Gereja Katolik. Kami sangat menghormati hak cipta para komposer musik liturgi tanah air dan dunia.
+          </p>
+        </section>
+
+        <section class="space-y-2">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            2. Karya Domain Publik (Public Domain)
+          </h2>
+          <p>
+            Koleksi kidung tradisi seperti Gregorian kuno atau karya klasik polifoni Renaisans (seperti Palestrina, Victoria, Mozart) yang masa perlindungan hak ciptanya telah berakhir dikategorikan sebagai <em>Public Domain</em>. Kami mempublikasikan hasil penataan digital dan penyesuaian liturgis karya-karya tersebut secara tertib dan transparan.
+          </p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="font-serif-liturgical text-h3 font-bold text-base-content">
+            3. Prosedur Penurunan Cepat (Takedown Notice)
+          </h2>
+          <p>
+            Jika Anda merupakan pencipta, pemegang hak cipta, atau perwakilan sah yang mendapati adanya karya yang diterbitkan di platform kami tanpa izin Anda, Anda berhak mengajukan permohonan penurunan paksa (<em>takedown</em>). Kami akan menindaklanjuti dan menurunkan karya tersebut dalam waktu 1x24 jam setelah verifikasi.
+          </p>
+          <div class="pt-2">
+            <a
+              href="/legal/takedown"
+              class="btn btn-primary min-h-[44px] px-6 rounded-[var(--radius-field)] text-caption font-semibold inline-flex items-center gap-2"
+            >
+              <ShieldCheck class="w-4 h-4 stroke-[1.75]" />
+              <span>Ajukan Permohonan Takedown</span>
+              <ArrowRight class="w-3.5 h-3.5 stroke-[1.75]" />
+            </a>
+          </div>
+        </section>
+      </div>
+    </article>
+  </div>
+</BaseLayout>

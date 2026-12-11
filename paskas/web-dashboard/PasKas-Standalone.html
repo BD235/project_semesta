@@ -1,0 +1,3336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PasKas — Manajemen Keuangan Pribadi &amp; UMKM (Double-Entry &amp; AI Draft)</title>
+  <style>
+:root {
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --emerald-700: #0f766e;
+  --emerald-800: #115e59;
+  --emerald-50: #f0fdfa;
+  --emerald-100: #ccfbf1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --income-green: #059669;
+  --expense-red: #dc2626;
+  --warning-amber: #d97706;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-color);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px;
+}
+
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--emerald-700);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-subtitle {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.book-switcher-box {
+  background: var(--bg-subtle);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  text-align: left;
+}
+
+.nav-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.nav-btn.active {
+  background: var(--emerald-50);
+  color: var(--emerald-700);
+  font-weight: 600;
+}
+
+.badge-pill {
+  margin-left: auto;
+  background: var(--warning-amber);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--border-color);
+  padding-top: 12px;
+}
+
+.invariant-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.dot-online {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--income-green);
+}
+
+/* Main Content */
+.main-content {
+  padding: 24px 32px 64px;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Summary Grid */
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.summary-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-card {
+  background: linear-gradient(135deg, var(--emerald-700), var(--emerald-800));
+  color: #ffffff;
+  border: none;
+}
+
+.hero-card .card-meta {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.card-meta {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.hero-figure {
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+
+.hero-sub {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.stat-figure {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.card-footnote {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.text-income {
+  color: var(--income-green);
+}
+
+.text-expense {
+  color: var(--expense-red);
+}
+
+.text-warning {
+  color: var(--warning-amber);
+}
+
+.text-right {
+  text-align: right;
+}
+
+/* Panels & Columns */
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.card-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panel-title {
+  font-size: 1.02rem;
+  font-weight: 650;
+}
+
+.subpanel-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.panel-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Wallet Cards */
+.wallet-list,
+.txn-list,
+.budget-list,
+.drafts-list,
+.debts-list,
+.insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wallet-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+}
+
+.wallet-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.wallet-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.wallet-balance {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+/* Buttons & Inputs */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--emerald-700);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--emerald-800);
+}
+
+.btn-outline {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+.btn-outline:hover {
+  background: var(--bg-subtle);
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--expense-red);
+  border-color: #fecaca;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-row.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-row.three-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.field-hint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.input-text,
+.input-select,
+.input-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.input-text:focus,
+.input-select:focus,
+.input-textarea:focus {
+  outline: 2px solid var(--emerald-700);
+  border-color: transparent;
+}
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  gap: 4px;
+}
+
+.seg-btn {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--bg-surface);
+  color: var(--emerald-700);
+  box-shadow: var(--shadow-sm);
+}
+
+.calc-preview {
+  font-size: 0.8rem;
+  color: var(--emerald-700);
+  margin-top: 2px;
+}
+
+.calc-result-box {
+  padding: 9px 12px;
+  background: var(--emerald-50);
+  border: 1px solid var(--emerald-100);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  color: var(--emerald-800);
+}
+
+/* Progress & Budget Bars */
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.progress-fill.GREEN {
+  background: var(--income-green);
+}
+
+.progress-fill.YELLOW {
+  background: var(--warning-amber);
+}
+
+.progress-fill.RED {
+  background: var(--expense-red);
+}
+
+/* Table */
+.table-responsive {
+  overflow-x: auto;
+}
+
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.ledger-table th,
+.ledger-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ledger-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  background: var(--bg-app);
+}
+
+.row-voided {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.posting-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  margin: 2px 4px 2px 0;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  font-size: 0.76rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.draft-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--emerald-50);
+  border: 1px solid var(--emerald-100);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.alert-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: var(--expense-red);
+  margin-bottom: 16px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.alert-close {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: inherit;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 16px 0;
+}
+
+.module-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.module-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.event-log-box {
+  max-height: 440px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+}
+
+.event-log-entry {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  word-break: break-all;
+}
+
+.toolbar-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.input-sm {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+.tag-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--emerald-50);
+  color: var(--emerald-700);
+}
+
+.split-result-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wa-preview-box {
+  margin-top: 12px;
+}
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Responsive Mobile & Tablet Viewport */
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: fixed;
+    bottom: 0;
+    top: auto;
+    left: 0;
+    right: 0;
+    height: auto;
+    flex-direction: row;
+    padding: 8px 12px;
+    border-right: none;
+    border-top: 1px solid var(--border-color);
+    z-index: 50;
+  }
+
+  .brand-header,
+  .book-switcher-box,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .nav-list {
+    flex-direction: row;
+    justify-content: space-around;
+    width: 100%;
+  }
+
+  .nav-btn {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    font-size: 0.72rem;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .main-content {
+    padding: 16px 16px 90px;
+  }
+
+  .summary-grid,
+  .dashboard-columns,
+  .form-row.two-col,
+  .form-row.three-col,
+  .module-grid,
+  .sim-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    flex-direction: column;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) / Bottom Nav (Mobile) -->
+    <aside class="sidebar" aria-label="Navigasi Utama">
+      <div class="brand-header">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+            <path d="M16 12h.01"></path>
+            <path d="M2 10h20"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">PasKas</h1>
+          <p class="brand-subtitle">Double-Entry &bull; Local-First</p>
+        </div>
+      </div>
+
+      <div class="book-switcher-box">
+        <label for="bookSelect" class="field-label">Buku Aktif</label>
+        <select id="bookSelect" class="input-select">
+          <option value="book-personal">Pribadi (Utama)</option>
+          <option value="book-family">Keluarga Bersama</option>
+          <option value="book-umkm">Usaha UMKM</option>
+        </select>
+      </div>
+
+      <nav class="nav-list" id="mainNav">
+        <button type="button" class="nav-btn active" data-tab="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Beranda</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="entry">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span>Catat &amp; AI</span>
+          <span id="draftBadge" class="badge-pill hidden">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="history">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          <span>Buku Besar</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="budget">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+          <span>Anggaran</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="social">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Sosial &amp; UMKM</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="modules">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Modul &amp; Sync</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="invariant-badge">
+          <span class="dot-online"></span>
+          <span>Invariansi: &Sigma; Posting = 0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle" class="page-title">Ringkasan Keuangan</h2>
+          <p id="pageSubtitle" class="page-subtitle">Semua angka dihitung deterministik dalam satuan integer minor unit (Rupiah).</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="toggleMaskBtn" class="btn btn-outline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span id="maskBtnLabel">Sembunyikan Saldo</span>
+          </button>
+          <button type="button" id="quickAddTopBtn" class="btn btn-primary">
+            + Transaksi Baru
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Alert Banner -->
+      <div id="alertBanner" class="alert-banner hidden" role="alert">
+        <span id="alertMessage"></span>
+        <button type="button" id="closeAlertBtn" class="alert-close">&times;</button>
+      </div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="summary-grid">
+          <article class="summary-card hero-card">
+            <div class="card-meta">Total Saldo Dompet Tunai &amp; Bank</div>
+            <div id="heroLiquidBalance" class="hero-figure tabular-nums">Rp 0</div>
+            <div class="hero-sub">
+              <span>Kekayaan Bersih (Net Worth): </span>
+              <strong id="heroNetWorth" class="tabular-nums">Rp 0</strong>
+            </div>
+          </article>
+
+          <article class="summary-card">
+            <div class="card-meta">Pemasukan Periode Ini</div>
+            <div id="heroIncome" class="stat-figure text-income tabular-nums">Rp 0</div>
+            <div class="card-footnote">Transfer antar dompet tidak dihitung pemasukan</div>
+          </article>
+
+          <article class="summary-card">
+            <div class="card-meta">Pengeluaran Periode Ini</div>
+            <div id="heroExpense" class="stat-figure text-expense tabular-nums">Rp 0</div>
+            <div class="card-footnote">Dari posting kategori pengeluaran aktif</div>
+          </article>
+
+          <article class="summary-card">
+            <div class="card-meta">Selisih Arus Kas Bersih</div>
+            <div id="heroNetCashflow" class="stat-figure tabular-nums">Rp 0</div>
+            <div id="invariantStatusText" class="card-footnote text-income">&check; Buku besar seimbang (&Sigma; = 0)</div>
+          </article>
+        </div>
+
+        <div class="dashboard-columns">
+          <!-- Wallets & Credit Cards -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Dompet &amp; Kartu Kredit</h3>
+                <p class="panel-desc">Saldo = Saldo Awal + &Sigma; Posting Aktif</p>
+              </div>
+              <button type="button" id="openReconcileBtn" class="btn btn-sm btn-outline">Rekonsiliasi Saldo</button>
+            </div>
+            <div id="walletCardsList" class="wallet-list"></div>
+          </div>
+
+          <!-- Category Spending Breakdown Chart (Pure SVG) -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Proporsi Pengeluaran per Kategori</h3>
+                <p class="panel-desc">Visualisasi ringan berbasis SVG</p>
+              </div>
+            </div>
+            <div id="categoryChartContainer" class="chart-box"></div>
+          </div>
+        </div>
+
+        <!-- Recent Transactions & Smart Insights -->
+        <div class="dashboard-columns">
+          <div class="card-panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Transaksi Terakhir</h3>
+              <button type="button" id="viewAllHistoryBtn" class="btn btn-sm btn-outline">Lihat Semua</button>
+            </div>
+            <div id="recentTxnList" class="txn-list"></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Wawasan Cerdas &amp; Anomali</h3>
+              <span class="tag-badge">Deterministik</span>
+            </div>
+            <div id="smartInsightsBox" class="insights-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: QUICK ENTRY & AI DRAFTS -->
+      <section id="tab-entry" class="tab-panel hidden">
+        <div class="dashboard-columns">
+          <!-- Quick Entry Form + Built-in Calculator -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Catat Cepat (3 Ketukan)</h3>
+                <p class="panel-desc">Mendukung kalkulator langsung (contoh: <code>25000 + 12000</code>)</p>
+              </div>
+            </div>
+
+            <form id="quickEntryForm" class="form-stack">
+              <div class="segmented-control" role="radiogroup" aria-label="Jenis Transaksi">
+                <button type="button" class="seg-btn active" data-kind="EXPENSE">Pengeluaran</button>
+                <button type="button" class="seg-btn" data-kind="INCOME">Pemasukan</button>
+                <button type="button" class="seg-btn" data-kind="TRANSFER">Transfer Dompet</button>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="entryAmountExpr" class="field-label">Nominal / Ekspresi Kalkulator (Rp)</label>
+                  <input type="text" id="entryAmountExpr" class="input-text tabular-nums" placeholder="Contoh: 35000 atau 25000 + 10000" required />
+                  <div class="calc-preview">Hasil Kalkulator: <strong id="calcPreviewValue" class="tabular-nums">Rp 0</strong></div>
+                </div>
+              </div>
+
+              <div class="form-row two-col">
+                <div class="form-group">
+                  <label for="entryWalletSelect" id="entryWalletLabel" class="field-label">Dompet</label>
+                  <select id="entryWalletSelect" class="input-select"></select>
+                </div>
+
+                <div class="form-group" id="entryCategoryGroup">
+                  <label for="entryCategorySelect" class="field-label">Kategori</label>
+                  <select id="entryCategorySelect" class="input-select"></select>
+                </div>
+
+                <div class="form-group hidden" id="entryToWalletGroup">
+                  <label for="entryToWalletSelect" class="field-label">Dompet Tujuan</label>
+                  <select id="entryToWalletSelect" class="input-select"></select>
+                </div>
+              </div>
+
+              <div class="form-row hidden" id="entryAdminFeeGroup">
+                <div class="form-group">
+                  <label for="entryAdminFee" class="field-label">Biaya Admin Transfer (Opsional, Rp)</label>
+                  <input type="number" id="entryAdminFee" class="input-text tabular-nums" value="0" min="0" step="500" />
+                  <span class="field-hint">Hanya biaya admin yang dihitung sebagai pengeluaran.</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="entryNote" class="field-label">Catatan</label>
+                <input type="text" id="entryNote" class="input-text" placeholder="Contoh: Makan siang nasi padang" />
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block">Simpan ke Buku Besar (Double-Entry)</button>
+            </form>
+          </div>
+
+          <!-- AI Multi-Transaction Parser & Bank Notification Simulator -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Input Teks AI &amp; Notifikasi Bank</h3>
+                <p class="panel-desc">Prinsip #2: AI hanya membuat <strong>Draf</strong>; pengguna wajib mengonfirmasi.</p>
+              </div>
+            </div>
+
+            <div class="form-stack">
+              <div class="form-group">
+                <label for="aiRawInput" class="field-label">Ketik Bahasa Sehari-hari / Slang Rupiah (Multi-Transaksi)</label>
+                <textarea id="aiRawInput" rows="3" class="input-textarea" placeholder="Contoh: kopi 25rb, parkir goceng, nasi padang 35rb pakai QRIS BCA">kopi 25rb, parkir goceng, nasi padang 35rb pakai QRIS BCA</textarea>
+                <span class="field-hint">Mendukung: <code>35rb</code>, <code>35k</code>, <code>1,5 jt</code>, <code>goceng</code> (5rb), <code>ceban</code> (10rb), <code>goban</code> (50rb).</span>
+              </div>
+              <div class="btn-row">
+                <button type="button" id="parseAiTextBtn" class="btn btn-primary">Urai Jadi Draf Transaksi</button>
+                <button type="button" id="simulateBankNotifBtn" class="btn btn-outline">Simulasi Notifikasi QRIS BCA</button>
+              </div>
+            </div>
+
+            <hr class="divider" />
+
+            <div class="panel-header">
+              <h4 class="subpanel-title">Daftar Draf Menunggu Konfirmasi (<span id="pendingDraftCount">0</span>)</h4>
+              <button type="button" id="confirmAllDraftsBtn" class="btn btn-sm btn-outline">Konfirmasi Semua</button>
+            </div>
+            <div id="pendingDraftsList" class="drafts-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TRANSACTION HISTORY & DOUBLE-ENTRY LEDGER -->
+      <section id="tab-history" class="tab-panel hidden">
+        <div class="card-panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Riwayat Transaksi &amp; Posting Buku Besar</h3>
+              <p class="panel-desc">Transaksi tidak pernah dihapus permanen; gunakan <strong>Void</strong> untuk membatalkan.</p>
+            </div>
+            <div class="toolbar-controls">
+              <input type="search" id="historySearchInput" class="input-text input-sm" placeholder="Cari catatan / ID..." />
+              <select id="historyFilterKind" class="input-select input-sm">
+                <option value="ALL">Semua Jenis</option>
+                <option value="EXPENSE">Pengeluaran</option>
+                <option value="INCOME">Pemasukan</option>
+                <option value="TRANSFER">Transfer</option>
+                <option value="VOIDED">Hanya Void</option>
+              </select>
+              <button type="button" id="exportCsvBtn" class="btn btn-sm btn-outline">Ekspor CSV</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Waktu &amp; HLC</th>
+                  <th>Catatan &amp; Sumber</th>
+                  <th>Jenis</th>
+                  <th>Posting Double-Entry (&Sigma; = 0)</th>
+                  <th class="text-right">Nominal</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Wallet Reconciliation Modal / Panel -->
+        <div id="reconcilePanel" class="card-panel" style="margin-top: 16px;">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Rekonsiliasi Saldo Dompet</h3>
+              <p class="panel-desc">Masukkan saldo nyata di rekening/dompet fisik; PasKas membuat transaksi penyesuaian otomatis.</p>
+            </div>
+          </div>
+          <form id="reconcileForm" class="form-row three-col">
+            <div class="form-group">
+              <label for="reconWalletSelect" class="field-label">Pilih Dompet</label>
+              <select id="reconWalletSelect" class="input-select"></select>
+            </div>
+            <div class="form-group">
+              <label for="reconActualAmount" class="field-label">Saldo Nyata Saat Ini (Rp)</label>
+              <input type="number" id="reconActualAmount" class="input-text tabular-nums" placeholder="Contoh: 4500000" required />
+            </div>
+            <div class="form-group form-actions-end">
+              <button type="submit" class="btn btn-primary">Sesuaikan Saldo</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: BUDGETS, GOALS & INDONESIAN TRADITIONS -->
+      <section id="tab-budget" class="tab-panel hidden">
+        <div class="dashboard-columns">
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Anggaran Kategori Bulanan</h3>
+                <p class="panel-desc">Indikator: Hijau (&lt;80%), Kuning (80–99%), Merah (&ge;100%)</p>
+              </div>
+            </div>
+            <div id="budgetCardsList" class="budget-list"></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Target Tabungan &amp; Tradisi Lokal</h3>
+                <p class="panel-desc">Dana Darurat, THR, Mudik, Kurban &amp; Kalkulator Zakat Maal 2,5%</p>
+              </div>
+            </div>
+            <div id="goalsList" class="budget-list"></div>
+
+            <hr class="divider" />
+            <h4 class="subpanel-title">Kalkulator Deterministik Zakat Maal (2,5%)</h4>
+            <div class="form-row two-col" style="margin-top: 10px;">
+              <div class="form-group">
+                <label for="zakatNisabInput" class="field-label">Nisab (85g Emas, Rp)</label>
+                <input type="number" id="zakatNisabInput" class="input-text tabular-nums" value="110000000" />
+              </div>
+              <div class="form-group">
+                <label class="field-label">Hasil Perhitungan Zakat</label>
+                <div id="zakatResultBox" class="calc-result-box tabular-nums">Rp 0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SOCIAL FINANCE (SPLIT BILL, DEBTS, WHATSAPP REMINDER) & UMKM POS -->
+      <section id="tab-social" class="tab-panel hidden">
+        <div class="dashboard-columns">
+          <!-- Split Bill Calculator -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Split Bill &amp; Patungan Deterministik</h3>
+                <p class="panel-desc">Aturan 6.13: Sisa pembulatan dialokasikan ke peserta pertama agar total 100% akurat.</p>
+              </div>
+            </div>
+            <form id="splitBillForm" class="form-stack">
+              <div class="form-row two-col">
+                <div class="form-group">
+                  <label for="splitTotalInput" class="field-label">Total Tagihan (Rp)</label>
+                  <input type="number" id="splitTotalInput" class="input-text tabular-nums" value="100000" min="1" required />
+                </div>
+                <div class="form-group">
+                  <label for="splitParticipantsInput" class="field-label">Daftar Peserta (pisahkan koma)</label>
+                  <input type="text" id="splitParticipantsInput" class="input-text" value="Andi, Budi, Citra" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Hitung Bagi Rata</button>
+            </form>
+            <div id="splitBillResult" class="split-result-list"></div>
+          </div>
+
+          <!-- Debts, Partial Payments & WhatsApp Reminder Generator -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Utang / Piutang &amp; Pengingat WhatsApp</h3>
+                <p class="panel-desc">Cicilan parsial &amp; pembuat pesan tagihan (Sopan / Santai / Tegas)</p>
+              </div>
+            </div>
+            <div id="debtsList" class="debts-list"></div>
+            <div id="waReminderBox" class="wa-preview-box hidden">
+              <div class="field-label">Draf Pesan WhatsApp Siap Kirim:</div>
+              <textarea id="waReminderText" rows="3" class="input-textarea" readonly></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-columns" style="margin-top: 16px;">
+          <!-- Avalanche vs Snowball Debt Payoff Simulator -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Simulator Pelunasan Utang: Avalanche vs Snowball</h3>
+                <p class="panel-desc">Perbandingan deterministik urutan pelunasan &amp; estimasi bunga</p>
+              </div>
+            </div>
+            <div id="payoffSimContainer" class="sim-grid"></div>
+          </div>
+
+          <!-- UMKM Mode Simple POS & COGS Net Profit -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Mode UMKM: Kasir POS &amp; Laba Bersih (Setelah HPP)</h3>
+                <p class="panel-desc">Memisahkan omzet kotor dari Harga Pokok Penjualan (HPP)</p>
+              </div>
+            </div>
+            <div id="umkmPosContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: MODULAR SETTINGS & APPEND-ONLY EVENT LOG -->
+      <section id="tab-modules" class="tab-panel hidden">
+        <div class="dashboard-columns">
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Pengaturan &gt; Modul Fitur</h3>
+                <p class="panel-desc">Menonaktifkan modul menyembunyikan menu tanpa menghapus data sama sekali.</p>
+              </div>
+            </div>
+            <div id="moduleSwitchesList" class="module-grid"></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Inspektur Append-Only Event Log (HLC)</h3>
+                <p class="panel-desc">Urutan kanonis: <code>(hlc, device_id, device_seq)</code></p>
+              </div>
+            </div>
+            <div id="eventLogInspector" class="event-log-box"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+/**
+ * PasKas Deterministic Core Engine (ES Module)
+ *
+ * Implements the exact same domain invariants as the Kotlin :core and :feature-* modules:
+ * 1. Integer minor units only (Number.isSafeInteger) — zero floating-point money math.
+ * 2. Double-entry ledger invariant: sum(postings) === 0 for every transaction.
+ * 3. Append-only Event Log ordered deterministically by Hybrid Logical Clock (hlc, deviceId, deviceSeq).
+ * 4. AI / Notification / OCR outputs are always unconfirmed DraftTransactions (confirmed: false)
+ *    and cannot enter the event log until explicitly confirmed by the user.
+ */
+
+const AccountType = Object.freeze({
+  WALLET: 'WALLET',
+  CREDIT_CARD: 'CREDIT_CARD',
+  INCOME_CAT: 'INCOME_CAT',
+  EXPENSE_CAT: 'EXPENSE_CAT',
+  DEBT: 'DEBT',
+  RECEIVABLE: 'RECEIVABLE',
+  EQUITY: 'EQUITY',
+  ASSET: 'ASSET',
+  LIABILITY: 'LIABILITY',
+});
+
+const EventTypes = Object.freeze({
+  TXN_CREATED: 'TxnCreated',
+  TXN_EDITED: 'TxnEdited',
+  TXN_VOIDED: 'TxnVoided',
+  TXN_RESTORED: 'TxnRestored',
+  ACCOUNT_CREATED: 'AccountCreated',
+  BUDGET_SET: 'BudgetSet',
+  DEBT_CREATED: 'DebtCreated',
+  DEBT_PAYMENT_RECORDED: 'DebtPaymentRecorded',
+  GOAL_CREATED: 'GoalCreated',
+  GOAL_CONTRIBUTION_ADDED: 'GoalContributionAdded',
+});
+
+const BudgetAlertLevel = Object.freeze({
+  GREEN: 'GREEN',
+  YELLOW: 'YELLOW',
+  RED: 'RED',
+});
+
+const DebtDirection = Object.freeze({
+  PAYABLE: 'PAYABLE',
+  RECEIVABLE: 'RECEIVABLE',
+});
+
+const DebtStatus = Object.freeze({
+  OPEN: 'OPEN',
+  PAID: 'PAID',
+});
+
+const TxnSource = Object.freeze({
+  MANUAL: 'MANUAL',
+  AI_TEXT: 'AI_TEXT',
+  AI_VOICE: 'AI_VOICE',
+  OCR: 'OCR',
+  NOTIFICATION: 'NOTIFICATION',
+  RECURRING: 'RECURRING',
+  IMPORT: 'IMPORT',
+});
+
+const MODULE_CATALOG = Object.freeze([
+  { key: 'CORE', name: 'Pencatatan Inti & Buku Besar', category: 'Inti', enabledByDefault: true, core: true },
+  { key: 'AI_LIGHT', name: 'Input Teks, Suara & Struk AI', category: 'Inti', enabledByDefault: true, core: true },
+  { key: 'BANK_NOTIFICATIONS', name: 'Deteksi Notifikasi Bank & E-Wallet', category: 'Otomasi', enabledByDefault: false },
+  { key: 'CLOUD_SYNC', name: 'Sinkronisasi Cloud Terenkripsi E2E', category: 'Sinkronisasi', enabledByDefault: false },
+  { key: 'MULTI_BOOK', name: 'Multi-Buku (Pribadi / Keluarga / Usaha)', category: 'Buku', enabledByDefault: false },
+  { key: 'CREDIT_CARD', name: 'Kartu Kredit & PayLater', category: 'Dompet', enabledByDefault: true },
+  { key: 'DEBTS', name: 'Utang, Piutang & Pengingat WhatsApp', category: 'Sosial', enabledByDefault: true },
+  { key: 'SPLIT_BILL', name: 'Patungan & Split Bill Otomatis', category: 'Sosial', enabledByDefault: true },
+  { key: 'ARISAN', name: 'Arisan & Kas Komunitas', category: 'Sosial', enabledByDefault: false },
+  { key: 'GOALS', name: 'Target Tabungan & Dana Darurat', category: 'Perencanaan', enabledByDefault: true },
+  { key: 'LOCAL_TRADITIONS', name: 'Perencana THR, Mudik, Kurban & Zakat', category: 'Perencanaan', enabledByDefault: true },
+  { key: 'MULTI_CURRENCY', name: 'Multi-Mata Uang', category: 'Dompet', enabledByDefault: false },
+  { key: 'SHARED_WALLET', name: 'Dompet Bersama Keluarga', category: 'Sinkronisasi', enabledByDefault: false },
+  { key: 'AI_ASSISTANT', name: 'Asisten Tanya-Jawab Keuangan AI', category: 'AI', enabledByDefault: false },
+  { key: 'SMART_INSIGHTS', name: 'Deteksi Anomali & Wawasan Cerdas', category: 'Analitik', enabledByDefault: true },
+  { key: 'RECONCILIATION', name: 'Rekonsiliasi Saldo Dompet', category: 'Dompet', enabledByDefault: true },
+  { key: 'MUTATION_IMPORT', name: 'Impor Mutasi CSV / PDF Bank', category: 'Otomasi', enabledByDefault: false },
+  { key: 'NET_WORTH', name: 'Kekayaan Bersih (Net Worth)', category: 'Analitik', enabledByDefault: true },
+  { key: 'WEB_DASHBOARD', name: 'Web Dashboard Lokal', category: 'Analitik', enabledByDefault: true },
+  { key: 'UMKM_MODE', name: 'Mode UMKM / Freelancer & POS', category: 'Usaha', enabledByDefault: true },
+]);
+
+function assertIntegerMinor(value, label = 'amountMinor') {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new Error(`${label} must be a safe integer minor unit, got: ${value}`);
+  }
+}
+
+/**
+ * Rule 6.1: Integer Minor Units & Currency Invariant
+ */
+class Money {
+  constructor(amountMinor, currency = 'IDR') {
+    assertIntegerMinor(amountMinor, 'Money.amountMinor');
+    if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) {
+      throw new Error(`Currency must be a 3-letter uppercase ISO 4217 code, got: ${currency}`);
+    }
+    this.amountMinor = amountMinor;
+    this.currency = currency;
+    Object.freeze(this);
+  }
+
+  add(other) {
+    this.#requireSameCurrency(other);
+    return new Money(this.amountMinor + other.amountMinor, this.currency);
+  }
+
+  subtract(other) {
+    this.#requireSameCurrency(other);
+    return new Money(this.amountMinor - other.amountMinor, this.currency);
+  }
+
+  negate() {
+    return new Money(-this.amountMinor, this.currency);
+  }
+
+  #requireSameCurrency(other) {
+    if (!(other instanceof Money) || this.currency !== other.currency) {
+      throw new Error(`Currency mismatch: cannot combine ${this.currency} and ${other?.currency}`);
+    }
+  }
+}
+
+class ClockDriftError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ClockDriftError';
+  }
+}
+
+/**
+ * Hybrid Logical Clock (HLC)
+ * Format: <15-digit zero-padded epochMillis>-<4-digit hex counter>-<deviceId>
+ */
+class HybridLogicalClock {
+  static MAX_FUTURE_DRIFT_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+  constructor(deviceId, initialPhysicalMs = 0) {
+    if (!deviceId || typeof deviceId !== 'string') {
+      throw new Error('deviceId must not be empty');
+    }
+    this.deviceId = deviceId;
+    this.lastPhysicalMs = initialPhysicalMs;
+    this.logicalCounter = 0;
+  }
+
+  now(wallClockMs = Date.now()) {
+    assertIntegerMinor(wallClockMs, 'wallClockMs');
+    if (wallClockMs > this.lastPhysicalMs) {
+      this.lastPhysicalMs = wallClockMs;
+      this.logicalCounter = 0;
+    } else {
+      this.logicalCounter += 1;
+    }
+    return HybridLogicalClock.format(this.lastPhysicalMs, this.logicalCounter, this.deviceId);
+  }
+
+  receive(remoteHlc, localWallMs = Date.now()) {
+    const parsed = HybridLogicalClock.parse(remoteHlc);
+    if (parsed.physicalMs - localWallMs > HybridLogicalClock.MAX_FUTURE_DRIFT_MS) {
+      throw new ClockDriftError(
+        `Remote HLC timestamp (${parsed.physicalMs}) exceeds maximum allowed future drift (>24h) relative to local clock (${localWallMs})`
+      );
+    }
+
+    if (localWallMs > this.lastPhysicalMs && localWallMs > parsed.physicalMs) {
+      this.lastPhysicalMs = localWallMs;
+      this.logicalCounter = 0;
+    } else if (parsed.physicalMs > this.lastPhysicalMs) {
+      this.lastPhysicalMs = parsed.physicalMs;
+      this.logicalCounter = parsed.counter + 1;
+    } else if (this.lastPhysicalMs > parsed.physicalMs) {
+      this.logicalCounter += 1;
+    } else {
+      this.logicalCounter = Math.max(this.logicalCounter, parsed.counter) + 1;
+    }
+    return HybridLogicalClock.format(this.lastPhysicalMs, this.logicalCounter, this.deviceId);
+  }
+
+  static format(physicalMs, counter, deviceId) {
+    const ts = String(physicalMs).padStart(15, '0');
+    const cnt = (counter & 0xffff).toString(16).padStart(4, '0');
+    return `${ts}-${cnt}-${deviceId}`;
+  }
+
+  static parse(hlc) {
+    const parts = String(hlc).split('-');
+    if (parts.length < 3) {
+      throw new Error(`Invalid HLC string: ${hlc}`);
+    }
+    const physicalMs = Number.parseInt(parts[0], 10);
+    const counter = Number.parseInt(parts[1], 16);
+    const deviceId = parts.slice(2).join('-');
+    if (!Number.isSafeInteger(physicalMs) || !Number.isSafeInteger(counter)) {
+      throw new Error(`Invalid HLC components: ${hlc}`);
+    }
+    return { physicalMs, counter, deviceId };
+  }
+}
+
+function compareEventsCanonical(a, b) {
+  if (a.hlc !== b.hlc) return a.hlc < b.hlc ? -1 : 1;
+  if (a.deviceId !== b.deviceId) return a.deviceId < b.deviceId ? -1 : 1;
+  return a.deviceSeq - b.deviceSeq;
+}
+
+/**
+ * Deterministic Double-Entry Ledger Engine implementing Rules 6.1 through 6.16.
+ */
+const DoubleEntryLedger = {
+  validatePostings(postings, accountsById) {
+    if (!Array.isArray(postings) || postings.length < 2) {
+      throw new Error('Every transaction must contain at least 2 postings');
+    }
+    const currencies = new Set(postings.map((p) => p.currency));
+    if (currencies.size !== 1) {
+      throw new Error('Single-currency transaction postings must share one currency');
+    }
+
+    let sum = 0;
+    for (const posting of postings) {
+      assertIntegerMinor(posting.amountMinor, 'Posting.amountMinor');
+      if (posting.amountMinor === 0) {
+        throw new Error('Posting amountMinor cannot be zero');
+      }
+      const account = accountsById[posting.accountId];
+      if (!account) {
+        throw new Error(`Unknown account referenced by posting: ${posting.accountId}`);
+      }
+      if (account.type === AccountType.EXPENSE_CAT && posting.amountMinor <= 0) {
+        throw new Error(`EXPENSE_CAT posting must be positive (> 0), got ${posting.amountMinor}`);
+      }
+      if (account.type === AccountType.INCOME_CAT && posting.amountMinor >= 0) {
+        throw new Error(`INCOME_CAT posting must be negative (< 0), got ${posting.amountMinor}`);
+      }
+      sum += posting.amountMinor;
+    }
+
+    if (sum !== 0) {
+      throw new Error(`Double-entry invariant violated: postings sum to ${sum} instead of 0`);
+    }
+  },
+
+  buildExpense({
+    txnId,
+    bookId,
+    walletAccountId,
+    expenseCategoryAccountId,
+    amountMinor,
+    currency = 'IDR',
+    occurredAtMs,
+    createdHlc,
+    note = '',
+    source = TxnSource.MANUAL,
+  }) {
+    assertIntegerMinor(amountMinor, 'Expense amountMinor');
+    if (amountMinor <= 0) throw new Error('Expense amountMinor must be > 0');
+    const txn = {
+      txnId,
+      bookId,
+      occurredAtMs,
+      createdHlc,
+      updatedHlc: createdHlc,
+      note,
+      source,
+      isVoided: false,
+      kind: 'EXPENSE',
+    };
+    const postings = [
+      { postingId: `${txnId}:p1`, txnId, accountId: walletAccountId, amountMinor: -amountMinor, currency },
+      { postingId: `${txnId}:p2`, txnId, accountId: expenseCategoryAccountId, amountMinor: amountMinor, currency },
+    ];
+    return { txn, postings };
+  },
+
+  buildIncome({
+    txnId,
+    bookId,
+    walletAccountId,
+    incomeCategoryAccountId,
+    amountMinor,
+    currency = 'IDR',
+    occurredAtMs,
+    createdHlc,
+    note = '',
+    source = TxnSource.MANUAL,
+  }) {
+    assertIntegerMinor(amountMinor, 'Income amountMinor');
+    if (amountMinor <= 0) throw new Error('Income amountMinor must be > 0');
+    const txn = {
+      txnId,
+      bookId,
+      occurredAtMs,
+      createdHlc,
+      updatedHlc: createdHlc,
+      note,
+      source,
+      isVoided: false,
+      kind: 'INCOME',
+    };
+    const postings = [
+      { postingId: `${txnId}:p1`, txnId, accountId: walletAccountId, amountMinor: amountMinor, currency },
+      { postingId: `${txnId}:p2`, txnId, accountId: incomeCategoryAccountId, amountMinor: -amountMinor, currency },
+    ];
+    return { txn, postings };
+  },
+
+  buildTransfer({
+    txnId,
+    bookId,
+    fromWalletAccountId,
+    toWalletAccountId,
+    amountMinor,
+    adminFeeMinor = 0,
+    adminFeeCategoryAccountId = null,
+    currency = 'IDR',
+    occurredAtMs,
+    createdHlc,
+    note = '',
+    source = TxnSource.MANUAL,
+  }) {
+    assertIntegerMinor(amountMinor, 'Transfer amountMinor');
+    assertIntegerMinor(adminFeeMinor, 'Transfer adminFeeMinor');
+    if (amountMinor <= 0) throw new Error('Transfer amountMinor must be > 0');
+    if (adminFeeMinor < 0) throw new Error('Admin fee must be >= 0');
+    if (fromWalletAccountId === toWalletAccountId) {
+      throw new Error('Transfer source and destination accounts must differ');
+    }
+
+    const txn = {
+      txnId,
+      bookId,
+      occurredAtMs,
+      createdHlc,
+      updatedHlc: createdHlc,
+      note,
+      source,
+      isVoided: false,
+      kind: 'TRANSFER',
+    };
+
+    const postings = [
+      {
+        postingId: `${txnId}:p1`,
+        txnId,
+        accountId: fromWalletAccountId,
+        amountMinor: -(amountMinor + adminFeeMinor),
+        currency,
+      },
+      {
+        postingId: `${txnId}:p2`,
+        txnId,
+        accountId: toWalletAccountId,
+        amountMinor: amountMinor,
+        currency,
+      },
+    ];
+
+    if (adminFeeMinor > 0) {
+      if (!adminFeeCategoryAccountId) {
+        throw new Error('adminFeeCategoryAccountId is required when adminFeeMinor > 0');
+      }
+      postings.push({
+        postingId: `${txnId}:p3`,
+        txnId,
+        accountId: adminFeeCategoryAccountId,
+        amountMinor: adminFeeMinor,
+        currency,
+      });
+    }
+
+    return { txn, postings };
+  },
+
+  /**
+   * Projects an arbitrary set of events into deterministic ledger state.
+   * Ordering is always canonical (hlc, deviceId, deviceSeq) so merging events in any order
+   * yields identical state.
+   */
+  project(accountsById, events) {
+    const sorted = [...events].sort(compareEventsCanonical);
+    const txns = {};
+    const postingsByTxn = {};
+    const voidedHlcByTxn = {};
+    const restoredHlcByTxn = {};
+
+    for (const event of sorted) {
+      const payload = typeof event.payloadJson === 'string'
+        ? JSON.parse(event.payloadJson)
+        : event.payloadJson;
+
+      switch (event.eventType) {
+        case EventTypes.TXN_CREATED: {
+          const built = this._buildFromPayload(event, payload);
+          this.validatePostings(built.postings, accountsById);
+          txns[built.txn.txnId] = built.txn;
+          postingsByTxn[built.txn.txnId] = built.postings;
+          break;
+        }
+        case EventTypes.TXN_EDITED: {
+          const txnId = payload.txnId;
+          const existing = txns[txnId];
+          if (!existing) break;
+          if (event.hlc > existing.updatedHlc) {
+            const newNote = payload.note ?? existing.note;
+            const newAmount = payload.amountMinor;
+            if (typeof newAmount === 'number') {
+              const oldPostings = postingsByTxn[txnId] || [];
+              if (oldPostings.length === 2) {
+                const updatedPostings = oldPostings.map((p) => ({
+                  ...p,
+                  amountMinor: p.amountMinor < 0 ? -newAmount : newAmount,
+                }));
+                this.validatePostings(updatedPostings, accountsById);
+                postingsByTxn[txnId] = updatedPostings;
+              }
+            }
+            txns[txnId] = { ...existing, note: newNote, updatedHlc: event.hlc };
+          }
+          break;
+        }
+        case EventTypes.TXN_VOIDED: {
+          const txnId = payload.txnId;
+          const prevVoid = voidedHlcByTxn[txnId];
+          if (!prevVoid || event.hlc > prevVoid) {
+            voidedHlcByTxn[txnId] = event.hlc;
+          }
+          break;
+        }
+        case EventTypes.TXN_RESTORED: {
+          const txnId = payload.txnId;
+          const prevRestore = restoredHlcByTxn[txnId];
+          if (!prevRestore || event.hlc > prevRestore) {
+            restoredHlcByTxn[txnId] = event.hlc;
+          }
+          break;
+        }
+        default:
+          // Forward-compatible: unknown future event types are preserved in the log and safely ignored.
+          break;
+      }
+    }
+
+    const finalTransactions = {};
+    const finalPostings = [];
+
+    for (const [txnId, txn] of Object.entries(txns)) {
+      const voidHlc = voidedHlcByTxn[txnId];
+      const restoreHlc = restoredHlcByTxn[txnId];
+      const isVoided = Boolean(voidHlc && (!restoreHlc || voidHlc >= restoreHlc));
+      finalTransactions[txnId] = { ...txn, isVoided };
+      finalPostings.push(...(postingsByTxn[txnId] || []));
+    }
+
+    return {
+      transactions: finalTransactions,
+      postings: finalPostings,
+    };
+  },
+
+  _buildFromPayload(event, p) {
+    const txnId = p.txnId;
+    const kind = p.kind || 'EXPENSE';
+    const amountMinor = p.amountMinor;
+    const currency = p.currency || 'IDR';
+    const occurredAtMs = p.occurredAt ?? event.createdAtMs;
+    const note = p.note || '';
+    const source = p.source || TxnSource.MANUAL;
+
+    if (kind === 'EXPENSE') {
+      return this.buildExpense({
+        txnId,
+        bookId: event.bookId,
+        walletAccountId: p.walletAccountId,
+        expenseCategoryAccountId: p.categoryAccountId,
+        amountMinor,
+        currency,
+        occurredAtMs,
+        createdHlc: event.hlc,
+        note,
+        source,
+      });
+    }
+    if (kind === 'INCOME') {
+      return this.buildIncome({
+        txnId,
+        bookId: event.bookId,
+        walletAccountId: p.walletAccountId,
+        incomeCategoryAccountId: p.categoryAccountId,
+        amountMinor,
+        currency,
+        occurredAtMs,
+        createdHlc: event.hlc,
+        note,
+        source,
+      });
+    }
+    if (kind === 'TRANSFER') {
+      return this.buildTransfer({
+        txnId,
+        bookId: event.bookId,
+        fromWalletAccountId: p.fromAccountId,
+        toWalletAccountId: p.toAccountId,
+        amountMinor,
+        adminFeeMinor: p.adminFeeMinor || 0,
+        adminFeeCategoryAccountId: p.adminFeeCategoryAccountId || null,
+        currency,
+        occurredAtMs,
+        createdHlc: event.hlc,
+        note,
+        source,
+      });
+    }
+    throw new Error(`Unsupported transaction kind: ${kind}`);
+  },
+
+  computeWalletBalances(accountsById, projection) {
+    const activePostings = projection.postings.filter((p) => {
+      const txn = projection.transactions[p.txnId];
+      return txn && !txn.isVoided;
+    });
+
+    const sumsByAccount = {};
+    for (const p of activePostings) {
+      sumsByAccount[p.accountId] = (sumsByAccount[p.accountId] || 0) + p.amountMinor;
+    }
+
+    const balances = {};
+    for (const [accountId, account] of Object.entries(accountsById)) {
+      if (!account.isArchived) {
+        balances[accountId] = (account.openingBalanceMinor || 0) + (sumsByAccount[accountId] || 0);
+      }
+    }
+    return balances;
+  },
+
+  computeTotalExpense(accountsById, projection, periodStartMs = 0, periodEndMs = Number.MAX_SAFE_INTEGER) {
+    return projection.postings
+      .filter((p) => {
+        const txn = projection.transactions[p.txnId];
+        const acc = accountsById[p.accountId];
+        return (
+          txn &&
+          !txn.isVoided &&
+          txn.occurredAtMs >= periodStartMs &&
+          txn.occurredAtMs <= periodEndMs &&
+          acc &&
+          acc.type === AccountType.EXPENSE_CAT
+        );
+      })
+      .reduce((acc, p) => acc + p.amountMinor, 0);
+  },
+
+  computeTotalIncome(accountsById, projection, periodStartMs = 0, periodEndMs = Number.MAX_SAFE_INTEGER) {
+    return projection.postings
+      .filter((p) => {
+        const txn = projection.transactions[p.txnId];
+        const acc = accountsById[p.accountId];
+        return (
+          txn &&
+          !txn.isVoided &&
+          txn.occurredAtMs >= periodStartMs &&
+          txn.occurredAtMs <= periodEndMs &&
+          acc &&
+          acc.type === AccountType.INCOME_CAT
+        );
+      })
+      .reduce((acc, p) => acc + -p.amountMinor, 0);
+  },
+
+  computeCreditCardRemainingLimit(account, currentBalanceMinor) {
+    if (account.type !== AccountType.CREDIT_CARD) {
+      throw new Error('Account must be CREDIT_CARD');
+    }
+    const limit = account.creditLimitMinor ?? 0;
+    return limit + currentBalanceMinor;
+  },
+
+  computeBudgetStatus(budget, projection, periodStartMs = 0, periodEndMs = Number.MAX_SAFE_INTEGER, rolloverCarryMinor = 0) {
+    const spent = projection.postings
+      .filter((p) => {
+        const txn = projection.transactions[p.txnId];
+        return (
+          txn &&
+          !txn.isVoided &&
+          txn.occurredAtMs >= periodStartMs &&
+          txn.occurredAtMs <= periodEndMs &&
+          p.accountId === budget.categoryAccountId
+        );
+      })
+      .reduce((acc, p) => acc + p.amountMinor, 0);
+
+    const effectiveLimit = budget.limitMinor + (budget.rollover ? rolloverCarryMinor : 0);
+    const remaining = effectiveLimit - spent;
+    const pct = effectiveLimit > 0 ? Math.floor((spent * 100) / effectiveLimit) : 100;
+    let alertLevel = BudgetAlertLevel.GREEN;
+    if (pct >= 100) alertLevel = BudgetAlertLevel.RED;
+    else if (pct >= 80) alertLevel = BudgetAlertLevel.YELLOW;
+
+    return {
+      budget,
+      spentMinor: spent,
+      remainingMinor: remaining,
+      percentageUsed: pct,
+      alertLevel,
+    };
+  },
+
+  applyDebtPayment(debt, paymentMinor) {
+    assertIntegerMinor(paymentMinor, 'paymentMinor');
+    if (paymentMinor <= 0) throw new Error('Debt payment must be positive');
+    if (paymentMinor > debt.remainingMinor) {
+      throw new Error(`Payment (${paymentMinor}) exceeds remaining debt (${debt.remainingMinor})`);
+    }
+    const newRemaining = debt.remainingMinor - paymentMinor;
+    return {
+      ...debt,
+      remainingMinor: newRemaining,
+      status: newRemaining === 0 ? DebtStatus.PAID : DebtStatus.OPEN,
+    };
+  },
+
+  splitBillEqually(totalMinor, participants) {
+    assertIntegerMinor(totalMinor, 'totalMinor');
+    if (totalMinor <= 0) throw new Error('Split bill total must be > 0');
+    if (!Array.isArray(participants) || participants.length === 0) {
+      throw new Error('Participants list cannot be empty');
+    }
+    const count = participants.length;
+    const baseShare = Math.floor(totalMinor / count);
+    const remainder = totalMinor % count;
+    const shares = {};
+    participants.forEach((person, index) => {
+      shares[person] = index === 0 ? baseShare + remainder : baseShare;
+    });
+    return shares;
+  },
+
+  deriveRecurringTxnId(ruleId, scheduledDateIso) {
+    // Deterministic FNV-1a / SHA-like hex hash so recurring runs never duplicate transactions
+    const input = `recurring:${ruleId}:${scheduledDateIso}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input.charCodeAt(i);
+      h1 ^= ch;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= ch + i;
+      h2 = Math.imul(h2, 0x811c9dc5) >>> 0;
+    }
+    return `rec-${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+  },
+};
+
+/**
+ * Rule 6.16: Deterministic Indonesian Amount & Slang Normalizer
+ */
+const IndonesianAmountNormalizer = {
+  SLANG_MAP: Object.freeze({
+    cepek: 100,
+    gopek: 500,
+    seceng: 1_000,
+    goceng: 5_000,
+    ceban: 10_000,
+    goban: 50_000,
+    cepekceng: 100_000,
+  }),
+
+  parseAmountsMinor(text) {
+    const lower = String(text)
+      .toLowerCase()
+      .replace(/rp\.?\s*/g, 'rp ');
+    const results = [];
+
+    for (const [slang, value] of Object.entries(this.SLANG_MAP)) {
+      const regex = new RegExp(`\\b${slang}\\b`, 'i');
+      if (regex.test(lower)) {
+        results.push(value);
+      }
+    }
+
+    const multiplierRegex = /(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta)\b/gi;
+    let match;
+    while ((match = multiplierRegex.exec(lower)) !== null) {
+      const numStr = match[1].replace(',', '.');
+      const unit = match[2];
+      const scale = unit === 'jt' || unit === 'juta' ? 1_000_000 : 1_000;
+      const parts = numStr.split('.');
+      const whole = Number.parseInt(parts[0], 10) || 0;
+      const fracStr = (parts[1] || '').padEnd(unit === 'jt' || unit === 'juta' ? 6 : 3, '0').slice(0, unit === 'jt' || unit === 'juta' ? 6 : 3);
+      const frac = fracStr ? Number.parseInt(fracStr, 10) : 0;
+      const total = whole * scale + frac;
+      if (total > 0) results.push(total);
+    }
+
+    if (results.length === 0) {
+      const formattedIdrRegex = /(?:rp\s*)?(\d{1,3}(?:\.\d{3})+|\d{4,})\b/gi;
+      while ((match = formattedIdrRegex.exec(lower)) !== null) {
+        const cleaned = match[1].replace(/\./g, '');
+        const val = Number.parseInt(cleaned, 10);
+        if (Number.isSafeInteger(val) && val > 0) {
+          results.push(val);
+        }
+      }
+    }
+
+    return results;
+  },
+};
+
+/**
+ * Local AI Text / Voice / OCR Multi-Transaction Draft Parser.
+ * Always produces unconfirmed DraftTransactions (confirmed: false).
+ */
+const LocalAiDraftParser = {
+  DEFAULT_CATEGORY_KEYWORDS: Object.freeze({
+    kopi: 'Makan',
+    makan: 'Makan',
+    nasi: 'Makan',
+    ayam: 'Makan',
+    warteg: 'Makan',
+    resto: 'Makan',
+    parkir: 'Transport',
+    bensin: 'Transport',
+    grab: 'Transport',
+    gojek: 'Transport',
+    tol: 'Transport',
+    listrik: 'Tagihan',
+    pulsa: 'Tagihan',
+    wifi: 'Tagihan',
+    gaji: 'Gaji',
+    bonus: 'Gaji',
+  }),
+
+  parseTextToDrafts({
+    input,
+    bookId,
+    accounts,
+    learnedRules = [],
+    source = TxnSource.AI_TEXT,
+    nowMs = Date.now(),
+  }) {
+    const clauses = String(input)
+      .split(/[,;\n]+|\bdan\b/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const wallets = accounts.filter(
+      (a) => a.type === AccountType.WALLET || a.type === AccountType.CREDIT_CARD
+    );
+    const expenseCats = accounts.filter((a) => a.type === AccountType.EXPENSE_CAT);
+    const incomeCats = accounts.filter((a) => a.type === AccountType.INCOME_CAT);
+
+    const globalWallet = this._detectWallet(input, wallets) || wallets[0];
+    const drafts = [];
+
+    clauses.forEach((clause, idx) => {
+      const amounts = IndonesianAmountNormalizer.parseAmountsMinor(clause);
+      const amount = amounts[0];
+      if (!amount) return;
+
+      const lower = clause.toLowerCase();
+      const isIncome =
+        lower.includes('gaji') ||
+        lower.includes('bonus') ||
+        lower.includes('terima') ||
+        lower.includes('masuk');
+      const kind = isIncome ? 'INCOME' : 'EXPENSE';
+      const wallet = this._detectWallet(clause, wallets) || globalWallet;
+      const category = this._detectCategory(
+        clause,
+        isIncome ? incomeCats : expenseCats,
+        learnedRules
+      );
+
+      drafts.push({
+        draftId: `draft-${nowMs}-${idx + 1}`,
+        bookId,
+        kind,
+        walletAccountId: wallet?.accountId || '',
+        toWalletAccountId: null,
+        categoryAccountId: category?.accountId || null,
+        amountMinor: amount,
+        currency: wallet?.currency || 'IDR',
+        occurredAtMs: nowMs,
+        note: clause,
+        source,
+        confidencePermille: learnedRules.some((r) => lower.includes(r.pattern.toLowerCase()))
+          ? 950
+          : 850,
+        confirmed: false,
+      });
+    });
+
+    return drafts;
+  },
+
+  _detectWallet(text, wallets) {
+    const lower = String(text).toLowerCase();
+    return wallets.find((w) => lower.includes(w.name.toLowerCase())) || null;
+  },
+
+  _detectCategory(clause, categories, learnedRules) {
+    const lower = String(clause).toLowerCase();
+    const sortedRules = [...learnedRules].sort((a, b) => b.usageCount - a.usageCount);
+    for (const rule of sortedRules) {
+      if (lower.includes(rule.pattern.toLowerCase())) {
+        const match = categories.find((c) => c.accountId === rule.categoryAccountId);
+        if (match) return match;
+      }
+    }
+    for (const [keyword, catHint] of Object.entries(this.DEFAULT_CATEGORY_KEYWORDS)) {
+      if (lower.includes(keyword)) {
+        const match = categories.find((c) =>
+          c.name.toLowerCase().includes(catHint.toLowerCase())
+        );
+        if (match) return match;
+      }
+    }
+    return categories[0] || null;
+  },
+};
+
+/**
+ * Guard enforcing Principle #2: An AI or notification draft can NEVER create an event unless confirmed === true.
+ */
+function confirmDraftToEvent(draft, deviceId, deviceSeq, hlc, nowMs = Date.now()) {
+  if (!draft || draft.confirmed !== true) {
+    throw new Error('DraftTransaction must be confirmed by the user before creating an Event');
+  }
+  if (draft.amountMinor <= 0) {
+    throw new Error('Confirmed draft amountMinor must be positive');
+  }
+  const txnId = `txn-${draft.draftId}`;
+  const payload = {
+    txnId,
+    kind: draft.kind,
+    walletAccountId: draft.walletAccountId,
+    fromAccountId: draft.walletAccountId,
+    toAccountId: draft.toWalletAccountId,
+    categoryAccountId: draft.categoryAccountId,
+    amountMinor: draft.amountMinor,
+    currency: draft.currency,
+    occurredAt: draft.occurredAtMs,
+    note: draft.note,
+    source: draft.source,
+  };
+  return {
+    eventId: `ev-${draft.draftId}`,
+    bookId: draft.bookId,
+    deviceId,
+    deviceSeq,
+    hlc: hlc.now(nowMs),
+    eventType: EventTypes.TXN_CREATED,
+    payloadJson: JSON.stringify(payload),
+    createdAtMs: nowMs,
+  };
+}
+
+/**
+ * Indonesian Bank & E-Wallet Notification Parser -> DraftTransaction(confirmed: false)
+ */
+const BankNotificationParser = {
+  parseNotification({
+    packageName = '',
+    title = '',
+    body = '',
+    bookId = 'book-personal',
+    accounts = [],
+    nowMs = Date.now(),
+  }) {
+    const combined = `${title} ${body}`.trim();
+    const amounts = IndonesianAmountNormalizer.parseAmountsMinor(combined);
+    const amount = amounts[0];
+    if (!amount) return null;
+
+    const lower = combined.toLowerCase();
+    const isIncome =
+      lower.includes('kredit') ||
+      lower.includes('masuk') ||
+      lower.includes('diterima') ||
+      lower.includes('top up berhasil');
+
+    const wallets = accounts.filter(
+      (a) => a.type === AccountType.WALLET || a.type === AccountType.CREDIT_CARD
+    );
+    const wallet =
+      wallets.find((w) => lower.includes(w.name.toLowerCase()) || packageName.toLowerCase().includes(w.name.toLowerCase())) ||
+      wallets[0];
+
+    const cats = accounts.filter((a) =>
+      isIncome ? a.type === AccountType.INCOME_CAT : a.type === AccountType.EXPENSE_CAT
+    );
+
+    return {
+      draftId: `notif-${nowMs}`,
+      bookId,
+      kind: isIncome ? 'INCOME' : 'EXPENSE',
+      walletAccountId: wallet?.accountId || '',
+      categoryAccountId: cats[0]?.accountId || '',
+      amountMinor: amount,
+      currency: 'IDR',
+      occurredAtMs: nowMs,
+      note: `[Notifikasi] ${title}: ${body}`,
+      source: TxnSource.NOTIFICATION,
+      confidencePermille: 890,
+      confirmed: false,
+    };
+  },
+};
+
+/**
+ * Social Finance: WhatsApp Reminder Generator & Avalanche vs Snowball Debt Payoff Simulator
+ */
+const DebtAndSplitBillManager = {
+  buildWhatsAppReminderDraft(debt, tone, formattedAmount, accountInfo = '') {
+    const suffix = accountInfo ? ` Bisa transfer ke ${accountInfo} ya.` : '';
+    switch (tone) {
+      case 'SOPAN':
+        return `Halo ${debt.counterpartyName}, semoga sehat selalu. Izin mengingatkan dengan sopan terkait sisa patungan/pinjaman (${debt.note}) sebesar ${formattedAmount}.${suffix} Terima kasih banyak sebelumnya.`;
+      case 'TEGAS':
+        return `Selamat siang ${debt.counterpartyName}, mohon konfirmasi penyelesaian sisa pembayaran (${debt.note}) sebesar ${formattedAmount} sesuai kesepakatan.${suffix} Terima kasih.`;
+      case 'SANTAI':
+      default:
+        return `Halo ${debt.counterpartyName}! Sekadar ngingetin sisa patungan (${debt.note}) sebesar ${formattedAmount} ya.${suffix} Makasih!`;
+    }
+  },
+
+  compareAvalancheVsSnowball(debts, monthlyBudgetMinor) {
+    const avalancheOrder = [...debts].sort(
+      (a, b) => b.annualInterestBps - a.annualInterestBps || a.balanceMinor - b.balanceMinor
+    );
+    const snowballOrder = [...debts].sort(
+      (a, b) => a.balanceMinor - b.balanceMinor || b.annualInterestBps - a.annualInterestBps
+    );
+    return {
+      avalanche: this._simulate('Avalanche (Bunga Tertinggi Dulu)', avalancheOrder, monthlyBudgetMinor),
+      snowball: this._simulate('Snowball (Saldo Terkecil Dulu)', snowballOrder, monthlyBudgetMinor),
+    };
+  },
+
+  _simulate(strategyName, orderedDebts, monthlyBudgetMinor) {
+    if (!orderedDebts.length || monthlyBudgetMinor <= 0) {
+      return { strategyName, orderedPayoffNames: [], estimatedMonths: 0, totalInterestPaidMinor: 0 };
+    }
+    const balances = orderedDebts.map((d) => d.balanceMinor);
+    const orderedPayoffNames = [];
+    let totalInterestPaidMinor = 0;
+    let months = 0;
+
+    while (balances.some((b) => b > 0) && months < 360) {
+      months += 1;
+      let pool = monthlyBudgetMinor;
+
+      for (let i = 0; i < orderedDebts.length; i++) {
+        if (balances[i] > 0) {
+          const interest = Math.floor((balances[i] * orderedDebts[i].annualInterestBps) / (12 * 10_000));
+          balances[i] += interest;
+          totalInterestPaidMinor += interest;
+        }
+      }
+
+      for (let i = 0; i < orderedDebts.length; i++) {
+        if (balances[i] > 0 && pool > 0) {
+          const minPay = Math.min(balances[i], orderedDebts[i].minimumMonthlyPaymentMinor, pool);
+          balances[i] -= minPay;
+          pool -= minPay;
+          if (balances[i] === 0 && !orderedPayoffNames.includes(orderedDebts[i].name)) {
+            orderedPayoffNames.push(orderedDebts[i].name);
+          }
+        }
+      }
+
+      for (let i = 0; i < orderedDebts.length; i++) {
+        if (balances[i] > 0 && pool > 0) {
+          const extra = Math.min(balances[i], pool);
+          balances[i] -= extra;
+          pool -= extra;
+          if (balances[i] === 0 && !orderedPayoffNames.includes(orderedDebts[i].name)) {
+            orderedPayoffNames.push(orderedDebts[i].name);
+          }
+        }
+      }
+    }
+
+    return { strategyName, orderedPayoffNames, estimatedMonths: months, totalInterestPaidMinor };
+  },
+};
+
+/**
+ * Built-in Quick Entry Integer Calculator
+ */
+const QuickEntryCalculator = {
+  evaluateExpressionMinor(expression) {
+    const cleaned = String(expression).replace(/\./g, '').replace(/\s+/g, '');
+    if (!cleaned) return 0;
+    let total = 0;
+    let current = 0;
+    let op = '+';
+    for (let i = 0; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (ch >= '0' && ch <= '9') {
+        current = current * 10 + (ch.charCodeAt(0) - 48);
+      }
+      if (!(ch >= '0' && ch <= '9') || i === cleaned.length - 1) {
+        if (op === '+') total += current;
+        else if (op === '-') total -= current;
+        else if (op === '*' || op === 'x' || op === 'X') total *= current;
+        op = ch;
+        current = 0;
+      }
+    }
+    return Math.max(0, total);
+  },
+};
+
+function formatIdr(amountMinor, masked = false) {
+  if (masked) return 'Rp •••••••';
+  const sign = amountMinor < 0 ? '-Rp ' : 'Rp ';
+  const formatted = Math.abs(Math.trunc(amountMinor)).toLocaleString('id-ID');
+  return `${sign}${formatted}`;
+}
+
+
+
+/**
+ * PasKas Interactive Local Web Dashboard Controller
+ * Connects the responsive HTML/SVG UI to the deterministic PasKas Core Engine.
+ */
+
+const hlc = new HybridLogicalClock('web-local-01');
+let deviceSeq = 0;
+function nextSeq() {
+  deviceSeq += 1;
+  return deviceSeq;
+}
+
+const state = {
+  activeBookId: 'book-personal',
+  isMasked: false,
+  entryKind: 'EXPENSE',
+  accounts: {
+    'acc-bca': {
+      accountId: 'acc-bca',
+      bookId: 'book-personal',
+      name: 'BCA',
+      type: AccountType.WALLET,
+      currency: 'IDR',
+      openingBalanceMinor: 6_500_000,
+      isArchived: false,
+    },
+    'acc-cash': {
+      accountId: 'acc-cash',
+      bookId: 'book-personal',
+      name: 'Tunai',
+      type: AccountType.WALLET,
+      currency: 'IDR',
+      openingBalanceMinor: 750_000,
+      isArchived: false,
+    },
+    'acc-gopay': {
+      accountId: 'acc-gopay',
+      bookId: 'book-personal',
+      name: 'GoPay',
+      type: AccountType.WALLET,
+      currency: 'IDR',
+      openingBalanceMinor: 420_000,
+      isArchived: false,
+    },
+    'acc-cc-bca': {
+      accountId: 'acc-cc-bca',
+      bookId: 'book-personal',
+      name: 'Kartu Kredit BCA',
+      type: AccountType.CREDIT_CARD,
+      currency: 'IDR',
+      openingBalanceMinor: 0,
+      creditLimitMinor: 10_000_000,
+      isArchived: false,
+    },
+    'cat-makan': {
+      accountId: 'cat-makan',
+      bookId: 'book-personal',
+      name: 'Makan & Kopi',
+      type: AccountType.EXPENSE_CAT,
+      currency: 'IDR',
+      isArchived: false,
+    },
+    'cat-transport': {
+      accountId: 'cat-transport',
+      bookId: 'book-personal',
+      name: 'Transport & Parkir',
+      type: AccountType.EXPENSE_CAT,
+      currency: 'IDR',
+      isArchived: false,
+    },
+    'cat-tagihan': {
+      accountId: 'cat-tagihan',
+      bookId: 'book-personal',
+      name: 'Tagihan & Utilitas',
+      type: AccountType.EXPENSE_CAT,
+      currency: 'IDR',
+      isArchived: false,
+    },
+    'cat-admin': {
+      accountId: 'cat-admin',
+      bookId: 'book-personal',
+      name: 'Biaya Admin',
+      type: AccountType.EXPENSE_CAT,
+      currency: 'IDR',
+      isArchived: false,
+    },
+    'cat-gaji': {
+      accountId: 'cat-gaji',
+      bookId: 'book-personal',
+      name: 'Gaji & Penghasilan',
+      type: AccountType.INCOME_CAT,
+      currency: 'IDR',
+      isArchived: false,
+    },
+  },
+  events: [],
+  pendingDrafts: [],
+  budgets: [
+    {
+      budgetId: 'bdg-makan',
+      bookId: 'book-personal',
+      categoryAccountId: 'cat-makan',
+      periodKey: '2026-11',
+      limitMinor: 1_500_000,
+      currency: 'IDR',
+      rollover: false,
+    },
+    {
+      budgetId: 'bdg-transport',
+      bookId: 'book-personal',
+      categoryAccountId: 'cat-transport',
+      periodKey: '2026-11',
+      limitMinor: 500_000,
+      currency: 'IDR',
+      rollover: false,
+    },
+    {
+      budgetId: 'bdg-tagihan',
+      bookId: 'book-personal',
+      categoryAccountId: 'cat-tagihan',
+      periodKey: '2026-11',
+      limitMinor: 1_200_000,
+      currency: 'IDR',
+      rollover: false,
+    },
+  ],
+  goals: [
+    {
+      goalId: 'g-darurat',
+      name: 'Dana Darurat (6x Pengeluaran)',
+      targetMinor: 24_000_000,
+      savedMinor: 9_600_000,
+    },
+    {
+      goalId: 'g-mudik',
+      name: 'Dana Tradisi THR & Mudik Lebaran',
+      targetMinor: 7_500_000,
+      savedMinor: 4_500_000,
+    },
+    {
+      goalId: 'g-kurban',
+      name: 'Tabungan Kurban Kambing',
+      targetMinor: 3_500_000,
+      savedMinor: 2_800_000,
+    },
+  ],
+  debts: [
+    {
+      debtId: 'debt-1',
+      bookId: 'book-personal',
+      counterpartyName: 'Budi Santoso',
+      direction: DebtDirection.RECEIVABLE,
+      principalMinor: 300_000,
+      remainingMinor: 200_000,
+      currency: 'IDR',
+      status: DebtStatus.OPEN,
+      note: 'Patungan futsal & makan malam',
+    },
+    {
+      debtId: 'debt-2',
+      bookId: 'book-personal',
+      counterpartyName: 'Dinda Lestari',
+      direction: DebtDirection.RECEIVABLE,
+      principalMinor: 150_000,
+      remainingMinor: 150_000,
+      currency: 'IDR',
+      status: DebtStatus.OPEN,
+      note: 'Titip beli kopi kantor',
+    },
+  ],
+  enabledModules: Object.fromEntries(MODULE_CATALOG.map((m) => [m.key, m.enabledByDefault])),
+  splitShares: DoubleEntryLedger.splitBillEqually(100_000, ['Andi', 'Budi', 'Citra']),
+};
+
+function seedInitialEvents() {
+  const now = Date.now();
+  const initialPayloads = [
+    {
+      txnId: 'txn-seed-1',
+      kind: 'INCOME',
+      walletAccountId: 'acc-bca',
+      categoryAccountId: 'cat-gaji',
+      amountMinor: 8_500_000,
+      currency: 'IDR',
+      occurredAt: now - 3600_000 * 48,
+      note: 'Gaji Bulanan November',
+      source: TxnSource.MANUAL,
+    },
+    {
+      txnId: 'txn-seed-2',
+      kind: 'EXPENSE',
+      walletAccountId: 'acc-bca',
+      categoryAccountId: 'cat-makan',
+      amountMinor: 425_000,
+      currency: 'IDR',
+      occurredAt: now - 3600_000 * 24,
+      note: 'Belanja bahan makanan mingguan',
+      source: TxnSource.MANUAL,
+    },
+    {
+      txnId: 'txn-seed-3',
+      kind: 'EXPENSE',
+      walletAccountId: 'acc-gopay',
+      categoryAccountId: 'cat-transport',
+      amountMinor: 115_000,
+      currency: 'IDR',
+      occurredAt: now - 3600_000 * 12,
+      note: 'GoRide & Parkir Stasiun',
+      source: TxnSource.MANUAL,
+    },
+    {
+      txnId: 'txn-seed-4',
+      kind: 'EXPENSE',
+      walletAccountId: 'acc-cc-bca',
+      categoryAccountId: 'cat-tagihan',
+      amountMinor: 650_000,
+      currency: 'IDR',
+      occurredAt: now - 3600_000 * 6,
+      note: 'Tagihan Internet Fiber & Listrik',
+      source: TxnSource.MANUAL,
+    },
+    {
+      txnId: 'txn-seed-5',
+      kind: 'TRANSFER',
+      fromAccountId: 'acc-bca',
+      toAccountId: 'acc-cash',
+      amountMinor: 500_000,
+      adminFeeMinor: 0,
+      currency: 'IDR',
+      occurredAt: now - 3600_000 * 2,
+      note: 'Tarik Tunai ATM BCA',
+      source: TxnSource.MANUAL,
+    },
+  ];
+
+  for (const p of initialPayloads) {
+    state.events.push({
+      eventId: `ev-${p.txnId}`,
+      bookId: state.activeBookId,
+      deviceId: hlc.deviceId,
+      deviceSeq: nextSeq(),
+      hlc: hlc.now(p.occurredAt),
+      eventType: EventTypes.TXN_CREATED,
+      payloadJson: JSON.stringify(p),
+      createdAtMs: p.occurredAt,
+    });
+  }
+}
+
+function showAlert(msg) {
+  const banner = document.getElementById('alertBanner');
+  const text = document.getElementById('alertMessage');
+  text.textContent = msg;
+  banner.classList.remove('hidden');
+}
+
+function hideAlert() {
+  document.getElementById('alertBanner').classList.add('hidden');
+}
+
+function appendEvent(eventType, payloadObj) {
+  const now = Date.now();
+  state.events.push({
+    eventId: `ev-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    bookId: state.activeBookId,
+    deviceId: hlc.deviceId,
+    deviceSeq: nextSeq(),
+    hlc: hlc.now(now),
+    eventType,
+    payloadJson: JSON.stringify(payloadObj),
+    createdAtMs: now,
+  });
+  hideAlert();
+  renderAll();
+}
+
+function renderAll() {
+  const projection = DoubleEntryLedger.project(state.accounts, state.events);
+  const walletBalances = DoubleEntryLedger.computeWalletBalances(state.accounts, projection);
+  const totalIncome = DoubleEntryLedger.computeTotalIncome(state.accounts, projection);
+  const totalExpense = DoubleEntryLedger.computeTotalExpense(state.accounts, projection);
+
+  // Check zero-sum double-entry invariant across all postings
+  const totalPostingSum = projection.postings.reduce((acc, p) => acc + p.amountMinor, 0);
+
+  // Liquid wallet balance vs Net Worth
+  let liquidCash = 0;
+  let ccDebt = 0;
+  for (const acc of Object.values(state.accounts)) {
+    const bal = walletBalances[acc.accountId] || 0;
+    if (acc.type === AccountType.WALLET) liquidCash += bal;
+    if (acc.type === AccountType.CREDIT_CARD && bal < 0) ccDebt += Math.abs(bal);
+  }
+  const openReceivables = state.debts
+    .filter((d) => d.status === DebtStatus.OPEN && d.direction === DebtDirection.RECEIVABLE)
+    .reduce((acc, d) => acc + d.remainingMinor, 0);
+  const netWorth = liquidCash + openReceivables - ccDebt;
+
+  document.getElementById('heroLiquidBalance').textContent = formatIdr(liquidCash, state.isMasked);
+  document.getElementById('heroNetWorth').textContent = formatIdr(netWorth, state.isMasked);
+  document.getElementById('heroIncome').textContent = formatIdr(totalIncome, state.isMasked);
+  document.getElementById('heroExpense').textContent = formatIdr(totalExpense, state.isMasked);
+  document.getElementById('heroNetCashflow').textContent = formatIdr(
+    totalIncome - totalExpense,
+    state.isMasked
+  );
+
+  const invEl = document.getElementById('invariantStatusText');
+  invEl.textContent =
+    totalPostingSum === 0
+      ? `✓ Buku besar seimbang (Σ Posting = 0 dari ${projection.postings.length} baris)`
+      : `⚠ Galat Invariansi: Σ Posting = ${totalPostingSum}`;
+
+  renderWallets(walletBalances);
+  renderCategoryChart(projection, totalExpense);
+  renderRecentTransactions(projection);
+  renderSmartInsights(projection, totalExpense);
+  renderSelectOptions();
+  renderPendingDrafts();
+  renderLedgerTable(projection);
+  renderBudgetsAndGoals(projection, liquidCash);
+  renderSocialAndUmkm();
+  renderModulesAndEventLog();
+}
+
+function renderWallets(walletBalances) {
+  const container = document.getElementById('walletCardsList');
+  const wallets = Object.values(state.accounts).filter(
+    (a) => a.type === AccountType.WALLET || a.type === AccountType.CREDIT_CARD
+  );
+
+  container.innerHTML = wallets
+    .map((acc) => {
+      const bal = walletBalances[acc.accountId] || 0;
+      const isCc = acc.type === AccountType.CREDIT_CARD;
+      const subText = isCc
+        ? `Kartu Kredit • Sisa Limit: ${formatIdr(
+            DoubleEntryLedger.computeCreditCardRemainingLimit(acc, bal),
+            state.isMasked
+          )}`
+        : `Dompet • Saldo Awal: ${formatIdr(acc.openingBalanceMinor, state.isMasked)}`;
+      const colorClass = bal < 0 ? 'text-expense' : '';
+      return `
+        <div class="wallet-item">
+          <div>
+            <div class="wallet-name">${acc.name}</div>
+            <div class="wallet-meta">${subText}</div>
+          </div>
+          <div class="wallet-balance tabular-nums ${colorClass}">
+            ${formatIdr(bal, state.isMasked)}
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderCategoryChart(projection, totalExpense) {
+  const container = document.getElementById('categoryChartContainer');
+  const expenseCats = Object.values(state.accounts).filter(
+    (a) => a.type === AccountType.EXPENSE_CAT
+  );
+  const totalsByCat = {};
+  for (const cat of expenseCats) totalsByCat[cat.accountId] = 0;
+
+  for (const p of projection.postings) {
+    const txn = projection.transactions[p.txnId];
+    if (txn && !txn.isVoided && totalsByCat[p.accountId] !== undefined) {
+      totalsByCat[p.accountId] += p.amountMinor;
+    }
+  }
+
+  const palette = ['#0f766e', '#0284c7', '#d97706', '#7c3aed'];
+  const rows = expenseCats.map((cat, idx) => {
+    const amount = totalsByCat[cat.accountId] || 0;
+    const pct = totalExpense > 0 ? Math.round((amount * 100) / totalExpense) : 0;
+    const color = palette[idx % palette.length];
+    return `
+      <div style="margin-bottom: 12px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:600;">
+          <span>${cat.name}</span>
+          <span class="tabular-nums">${formatIdr(amount, state.isMasked)} (${pct}%)</span>
+        </div>
+        <svg width="100%" height="10" style="margin-top:4px; border-radius:99px; background:#f1f5f9;">
+          <rect x="0" y="0" width="${pct}%" height="10" rx="5" fill="${color}"></rect>
+        </svg>
+      </div>
+    `;
+  });
+
+  container.innerHTML = rows.join('');
+}
+
+function renderRecentTransactions(projection) {
+  const container = document.getElementById('recentTxnList');
+  const sorted = Object.values(projection.transactions)
+    .sort((a, b) => b.occurredAtMs - a.occurredAtMs)
+    .slice(0, 5);
+
+  container.innerHTML = sorted
+    .map((txn) => {
+      const txnPostings = projection.postings.filter((p) => p.txnId === txn.txnId);
+      const displayAmount =
+        txnPostings.find((p) => p.amountMinor > 0)?.amountMinor || 0;
+      const badge =
+        txn.kind === 'INCOME'
+          ? 'text-income'
+          : txn.kind === 'TRANSFER'
+          ? ''
+          : 'text-expense';
+      const prefix = txn.kind === 'INCOME' ? '+' : txn.kind === 'EXPENSE' ? '-' : '⇄ ';
+      return `
+        <div class="wallet-item ${txn.isVoided ? 'row-voided' : ''}">
+          <div>
+            <div class="wallet-name">${txn.isVoided ? '[VOID] ' : ''}${txn.note || txn.txnId}</div>
+            <div class="wallet-meta">${txn.kind} • Sumber: ${txn.source}</div>
+          </div>
+          <div class="wallet-balance tabular-nums ${badge}">
+            ${prefix}${formatIdr(displayAmount, state.isMasked)}
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderSmartInsights(projection, totalExpense) {
+  const box = document.getElementById('smartInsightsBox');
+  const budgetStatuses = state.budgets.map((b) =>
+    DoubleEntryLedger.computeBudgetStatus(b, projection)
+  );
+  const insights = [
+    `<div class="wallet-item">
+      <div>
+        <div class="wallet-name">Proteksi Transfer Antar Dompet Aktif</div>
+        <div class="wallet-meta">Tarik tunai ATM &amp; pindah saldo tidak menggelembungkan laporan pengeluaran.</div>
+      </div>
+    </div>`,
+  ];
+
+  for (const st of budgetStatuses) {
+    const catName = state.accounts[st.budget.categoryAccountId]?.name || '';
+    if (st.percentageUsed >= 80) {
+      insights.push(`
+        <div class="wallet-item">
+          <div>
+            <div class="wallet-name text-warning">Peringatan Anggaran: ${catName} (${st.percentageUsed}%)</div>
+            <div class="wallet-meta">Sisa anggaran periode ini: ${formatIdr(st.remainingMinor, state.isMasked)}</div>
+          </div>
+        </div>
+      `);
+    }
+  }
+
+  insights.push(`
+    <div class="wallet-item">
+      <div>
+        <div class="wallet-name">Total Pengeluaran Terkini: ${formatIdr(totalExpense, state.isMasked)}</div>
+        <div class="wallet-meta">Semua angka dihitung dari SQL/Ledger deterministik, bukan estimasi AI.</div>
+      </div>
+    </div>
+  `);
+
+  box.innerHTML = insights.join('');
+}
+
+function renderSelectOptions() {
+  const wallets = Object.values(state.accounts).filter(
+    (a) => a.type === AccountType.WALLET || a.type === AccountType.CREDIT_CARD
+  );
+  const cats = Object.values(state.accounts).filter((a) =>
+    state.entryKind === 'INCOME'
+      ? a.type === AccountType.INCOME_CAT
+      : a.type === AccountType.EXPENSE_CAT
+  );
+
+  const walletSelect = document.getElementById('entryWalletSelect');
+  const toWalletSelect = document.getElementById('entryToWalletSelect');
+  const reconSelect = document.getElementById('reconWalletSelect');
+  const catSelect = document.getElementById('entryCategorySelect');
+
+  const prevWallet = walletSelect.value;
+  const prevToWallet = toWalletSelect.value;
+  const prevRecon = reconSelect.value;
+
+  const walletOptionsHtml = wallets
+    .map((w) => `<option value="${w.accountId}">${w.name}</option>`)
+    .join('');
+
+  walletSelect.innerHTML = walletOptionsHtml;
+  toWalletSelect.innerHTML = walletOptionsHtml;
+  reconSelect.innerHTML = walletOptionsHtml;
+
+  if (prevWallet) walletSelect.value = prevWallet;
+  if (prevToWallet) toWalletSelect.value = prevToWallet;
+  else if (wallets[1]) toWalletSelect.value = wallets[1].accountId;
+  if (prevRecon) reconSelect.value = prevRecon;
+
+  catSelect.innerHTML = cats
+    .map((c) => `<option value="${c.accountId}">${c.name}</option>`)
+    .join('');
+}
+
+function renderPendingDrafts() {
+  const count = state.pendingDrafts.length;
+  const badge = document.getElementById('draftBadge');
+  document.getElementById('pendingDraftCount').textContent = String(count);
+
+  if (count > 0) {
+    badge.textContent = String(count);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+
+  const list = document.getElementById('pendingDraftsList');
+  if (count === 0) {
+    list.innerHTML = `<div class="panel-desc">Belum ada draf. Gunakan kotak teks AI di atas untuk mengurai multi-transaksi.</div>`;
+    return;
+  }
+
+  list.innerHTML = state.pendingDrafts
+    .map((d) => {
+      const walletName = state.accounts[d.walletAccountId]?.name || d.walletAccountId;
+      const catName = state.accounts[d.categoryAccountId]?.name || d.categoryAccountId;
+      return `
+        <div class="draft-card">
+          <div>
+            <div class="wallet-name">[DRAF ${d.source}] ${d.note}</div>
+            <div class="wallet-meta">Dompet: <strong>${walletName}</strong> &bull; Kategori: <strong>${catName}</strong> &bull; Nominal: <strong class="tabular-nums">${formatIdr(d.amountMinor)}</strong></div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-outline" data-discard-draft="${d.draftId}">Batal</button>
+            <button type="button" class="btn btn-sm btn-primary" data-confirm-draft="${d.draftId}">Konfirmasi</button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderLedgerTable(projection) {
+  const tbody = document.getElementById('ledgerTableBody');
+  const query = document.getElementById('historySearchInput').value.trim().toLowerCase();
+  const kindFilter = document.getElementById('historyFilterKind').value;
+
+  const txns = Object.values(projection.transactions)
+    .filter((t) => {
+      if (kindFilter === 'VOIDED' && !t.isVoided) return false;
+      if (kindFilter !== 'ALL' && kindFilter !== 'VOIDED' && t.kind !== kindFilter) return false;
+      if (query && !`${t.note} ${t.txnId}`.toLowerCase().includes(query)) return false;
+      return true;
+    })
+    .sort((a, b) => b.occurredAtMs - a.occurredAtMs);
+
+  tbody.innerHTML = txns
+    .map((txn) => {
+      const postings = projection.postings.filter((p) => p.txnId === txn.txnId);
+      const chips = postings
+        .map((p) => {
+          const accName = state.accounts[p.accountId]?.name || p.accountId;
+          const sign = p.amountMinor > 0 ? '+' : '';
+          return `<span class="posting-chip">${accName}: ${sign}${p.amountMinor.toLocaleString('id-ID')}</span>`;
+        })
+        .join('');
+      const primaryAmount =
+        postings.find((p) => p.amountMinor > 0)?.amountMinor || 0;
+      const dateStr = new Date(txn.occurredAtMs).toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      const actionBtn = txn.isVoided
+        ? `<button type="button" class="btn btn-sm btn-outline" data-restore-txn="${txn.txnId}">Pulihkan</button>`
+        : `<button type="button" class="btn btn-sm btn-danger-ghost" data-void-txn="${txn.txnId}">Void</button>`;
+
+      return `
+        <tr class="${txn.isVoided ? 'row-voided' : ''}">
+          <td>
+            <div>${dateStr}</div>
+            <div class="wallet-meta">${txn.updatedHlc.slice(0, 20)}</div>
+          </td>
+          <td>
+            <div class="wallet-name">${txn.isVoided ? '[VOID] ' : ''}${txn.note || txn.txnId}</div>
+            <div class="wallet-meta">ID: ${txn.txnId} &bull; ${txn.source}</div>
+          </td>
+          <td><span class="tag-badge">${txn.kind}</span></td>
+          <td>${chips}</td>
+          <td class="text-right tabular-nums" style="font-weight:700;">${formatIdr(primaryAmount, state.isMasked)}</td>
+          <td class="text-right">${actionBtn}</td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function renderBudgetsAndGoals(projection, liquidCash) {
+  const budgetContainer = document.getElementById('budgetCardsList');
+  const statuses = state.budgets.map((b) =>
+    DoubleEntryLedger.computeBudgetStatus(b, projection)
+  );
+
+  budgetContainer.innerHTML = statuses
+    .map((st) => {
+      const catName = state.accounts[st.budget.categoryAccountId]?.name || '';
+      const widthPct = Math.min(100, st.percentageUsed);
+      return `
+        <div class="wallet-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between;">
+            <span class="wallet-name">${catName}</span>
+            <span class="tabular-nums" style="font-weight:700;">${st.percentageUsed}% (${st.alertLevel})</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${st.alertLevel}" style="width:${widthPct}%"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#475569;">
+            <span>Terpakai: ${formatIdr(st.spentMinor, state.isMasked)}</span>
+            <span>Batas: ${formatIdr(st.budget.limitMinor, state.isMasked)}</span>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const goalsContainer = document.getElementById('goalsList');
+  goalsContainer.innerHTML = state.goals
+    .map((g) => {
+      const pct = Math.min(100, Math.floor((g.savedMinor * 100) / g.targetMinor));
+      return `
+        <div class="wallet-item" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between;">
+            <span class="wallet-name">${g.name}</span>
+            <span class="tabular-nums" style="font-weight:700;">${pct}%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill GREEN" style="width:${pct}%"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#475569;">
+            <span>Terkumpul: ${formatIdr(g.savedMinor, state.isMasked)}</span>
+            <span>Target: ${formatIdr(g.targetMinor, state.isMasked)}</span>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  // Deterministic Zakat Maal 2.5% calculation
+  const nisab = Number.parseInt(document.getElementById('zakatNisabInput').value, 10) || 110_000_000;
+  const totalSavings = liquidCash + state.goals.reduce((a, g) => a + g.savedMinor, 0);
+  const zakatMinor = totalSavings >= nisab ? Math.floor((totalSavings * 25) / 1000) : 0;
+  document.getElementById('zakatResultBox').textContent =
+    zakatMinor > 0
+      ? `${formatIdr(zakatMinor)} (Wajib Zakat)`
+      : `Rp 0 (Aset likuid ${formatIdr(totalSavings)} di bawah Nisab)`;
+}
+
+function renderSocialAndUmkm() {
+  // Split Bill Result
+  const splitBox = document.getElementById('splitBillResult');
+  splitBox.innerHTML = Object.entries(state.splitShares)
+    .map(
+      ([person, share], idx) => `
+      <div class="wallet-item">
+        <div>
+          <span class="wallet-name">${person}</span>
+          ${idx === 0 ? '<span class="tag-badge" style="margin-left:6px;">+Sisa Pembulatan</span>' : ''}
+        </div>
+        <div class="wallet-balance tabular-nums">${formatIdr(share)}</div>
+      </div>
+    `
+    )
+    .join('');
+
+  // Debts & WhatsApp Reminder Generator
+  const debtsBox = document.getElementById('debtsList');
+  debtsBox.innerHTML = state.debts
+    .map(
+      (d) => `
+      <div class="wallet-item" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div style="display:flex; justify-content:space-between;">
+          <div>
+            <div class="wallet-name">${d.counterpartyName} (${d.status})</div>
+            <div class="wallet-meta">${d.note} &bull; Pokok: ${formatIdr(d.principalMinor)}</div>
+          </div>
+          <div class="wallet-balance tabular-nums">Sisa: ${formatIdr(d.remainingMinor)}</div>
+        </div>
+        <div class="btn-row">
+          ${
+            d.remainingMinor > 0
+              ? `<button type="button" class="btn btn-sm btn-primary" data-pay-debt="${d.debtId}">Catat Cicilan Rp 50.000</button>`
+              : ''
+          }
+          <button type="button" class="btn btn-sm btn-outline" data-wa-debt="${d.debtId}" data-wa-tone="SOPAN">WA Sopan</button>
+          <button type="button" class="btn btn-sm btn-outline" data-wa-debt="${d.debtId}" data-wa-tone="SANTAI">WA Santai</button>
+          <button type="button" class="btn btn-sm btn-outline" data-wa-debt="${d.debtId}" data-wa-tone="TEGAS">WA Tegas</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+
+  // Avalanche vs Snowball simulator
+  const sim = DebtAndSplitBillManager.compareAvalancheVsSnowball(
+    [
+      {
+        id: '1',
+        name: 'PayLater (Bunga 36%/thn)',
+        balanceMinor: 3_000_000,
+        annualInterestBps: 3600,
+        minimumMonthlyPaymentMinor: 300_000,
+      },
+      {
+        id: '2',
+        name: 'Kartu Kredit (Bunga 21%/thn)',
+        balanceMinor: 5_000_000,
+        annualInterestBps: 2100,
+        minimumMonthlyPaymentMinor: 500_000,
+      },
+      {
+        id: '3',
+        name: 'Pinjaman Koperasi (Bunga 9%/thn)',
+        balanceMinor: 1_500_000,
+        annualInterestBps: 900,
+        minimumMonthlyPaymentMinor: 150_000,
+      },
+    ],
+    1_500_000
+  );
+
+  document.getElementById('payoffSimContainer').innerHTML = [sim.avalanche, sim.snowball]
+    .map(
+      (res) => `
+      <div class="wallet-item" style="flex-direction:column; align-items:flex-start; gap:6px;">
+        <div class="wallet-name">${res.strategyName}</div>
+        <div class="wallet-meta">Estimasi Lunas: <strong>${res.estimatedMonths} bulan</strong></div>
+        <div class="wallet-meta">Total Bunga Dibayar: <strong class="tabular-nums">${formatIdr(res.totalInterestPaidMinor)}</strong></div>
+        <div class="wallet-meta">Urutan: ${res.orderedPayoffNames.join(' → ')}</div>
+      </div>
+    `
+    )
+    .join('');
+
+  // UMKM POS & COGS Net Profit Summary
+  const grossSales = 45 * 22_000; // 45 cups Es Kopi Susu @ Rp 22.000
+  const totalCogs = 45 * 9_500; // HPP @ Rp 9.500
+  const opEx = 120_000; // Es batu & kemasan
+  const netProfit = grossSales - totalCogs - opEx;
+
+  document.getElementById('umkmPosContainer').innerHTML = `
+    <div class="wallet-list">
+      <div class="wallet-item">
+        <span>Penjualan Hari Ini (45x Es Kopi Susu Gula Aren @ Rp 22.000)</span>
+        <strong class="tabular-nums">${formatIdr(grossSales)}</strong>
+      </div>
+      <div class="wallet-item">
+        <span>Total HPP / Modal Bahan Baku (45x @ Rp 9.500)</span>
+        <strong class="tabular-nums text-expense">-${formatIdr(totalCogs)}</strong>
+      </div>
+      <div class="wallet-item">
+        <span>Biaya Operasional Harian</span>
+        <strong class="tabular-nums text-expense">-${formatIdr(opEx)}</strong>
+      </div>
+      <div class="wallet-item" style="background:var(--emerald-50); border-color:var(--emerald-100);">
+        <span class="wallet-name">Laba Bersih UMKM Hari Ini (Setelah HPP)</span>
+        <strong class="wallet-balance tabular-nums text-income">${formatIdr(netProfit)}</strong>
+      </div>
+    </div>
+  `;
+}
+
+function renderModulesAndEventLog() {
+  const modContainer = document.getElementById('moduleSwitchesList');
+  modContainer.innerHTML = MODULE_CATALOG.map((m) => {
+    const checked = state.enabledModules[m.key] ? 'checked' : '';
+    const disabled = m.core ? 'disabled' : '';
+    return `
+      <div class="module-item">
+        <div>
+          <div class="wallet-name">${m.name}</div>
+          <div class="wallet-meta">${m.category} &bull; <code>${m.key}</code></div>
+        </div>
+        <input type="checkbox" data-toggle-module="${m.key}" ${checked} ${disabled} />
+      </div>
+    `;
+  }).join('');
+
+  const logBox = document.getElementById('eventLogInspector');
+  logBox.innerHTML = [...state.events]
+    .reverse()
+    .map(
+      (ev) => `
+      <div class="event-log-entry">
+        <div><strong>#${ev.deviceSeq} ${ev.eventType}</strong> &bull; HLC: <code>${ev.hlc}</code></div>
+        <div style="color:#475569; margin-top:2px;">${ev.payloadJson}</div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+// Event Listeners Setup
+function bindUiEvents() {
+  // Navigation Tabs
+  document.getElementById('mainNav').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    switchTab(btn.dataset.tab);
+  });
+
+  document.getElementById('quickAddTopBtn').addEventListener('click', () => switchTab('entry'));
+  document.getElementById('viewAllHistoryBtn').addEventListener('click', () => switchTab('history'));
+  document.getElementById('openReconcileBtn').addEventListener('click', () => switchTab('history'));
+  document.getElementById('closeAlertBtn').addEventListener('click', hideAlert);
+
+  // Privacy Mask
+  document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+    state.isMasked = !state.isMasked;
+    document.getElementById('maskBtnLabel').textContent = state.isMasked
+      ? 'Tampilkan Saldo'
+      : 'Sembunyikan Saldo';
+    renderAll();
+  });
+
+  // Segmented Transaction Kind
+  document.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.entryKind = btn.dataset.kind;
+
+      const isTransfer = state.entryKind === 'TRANSFER';
+      document.getElementById('entryCategoryGroup').classList.toggle('hidden', isTransfer);
+      document.getElementById('entryToWalletGroup').classList.toggle('hidden', !isTransfer);
+      document.getElementById('entryAdminFeeGroup').classList.toggle('hidden', !isTransfer);
+      document.getElementById('entryWalletLabel').textContent = isTransfer
+        ? 'Dompet Asal'
+        : 'Dompet';
+      renderSelectOptions();
+    });
+  });
+
+  // Built-in Calculator Live Preview
+  const exprInput = document.getElementById('entryAmountExpr');
+  exprInput.addEventListener('input', () => {
+    const val = QuickEntryCalculator.evaluateExpressionMinor(exprInput.value);
+    document.getElementById('calcPreviewValue').textContent = formatIdr(val);
+  });
+
+  // Quick Entry Form Submit
+  document.getElementById('quickEntryForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const amountMinor = QuickEntryCalculator.evaluateExpressionMinor(exprInput.value);
+    if (amountMinor <= 0) {
+      showAlert('Nominal transaksi harus lebih besar dari Rp 0.');
+      return;
+    }
+
+    const walletId = document.getElementById('entryWalletSelect').value;
+    const categoryId = document.getElementById('entryCategorySelect').value;
+    const toWalletId = document.getElementById('entryToWalletSelect').value;
+    const adminFeeMinor =
+      Number.parseInt(document.getElementById('entryAdminFee').value, 10) || 0;
+    const note =
+      document.getElementById('entryNote').value.trim() ||
+      (state.entryKind === 'TRANSFER' ? 'Transfer Antar Dompet' : 'Transaksi Manual');
+
+    if (state.entryKind === 'TRANSFER' && walletId === toWalletId) {
+      showAlert('Dompet asal dan dompet tujuan tidak boleh sama.');
+      return;
+    }
+
+    const txnId = `txn-${Date.now()}`;
+    appendEvent(EventTypes.TXN_CREATED, {
+      txnId,
+      kind: state.entryKind,
+      walletAccountId: walletId,
+      fromAccountId: walletId,
+      toAccountId: toWalletId,
+      categoryAccountId: categoryId,
+      amountMinor,
+      adminFeeMinor: state.entryKind === 'TRANSFER' ? adminFeeMinor : 0,
+      adminFeeCategoryAccountId:
+        state.entryKind === 'TRANSFER' && adminFeeMinor > 0 ? 'cat-admin' : null,
+      currency: 'IDR',
+      occurredAt: Date.now(),
+      note,
+      source: TxnSource.MANUAL,
+    });
+
+    exprInput.value = '';
+    document.getElementById('entryNote').value = '';
+    document.getElementById('calcPreviewValue').textContent = 'Rp 0';
+  });
+
+  // AI Multi-Transaction Parser
+  document.getElementById('parseAiTextBtn').addEventListener('click', () => {
+    const raw = document.getElementById('aiRawInput').value.trim();
+    if (!raw) return;
+    const drafts = LocalAiDraftParser.parseTextToDrafts({
+      input: raw,
+      bookId: state.activeBookId,
+      accounts: Object.values(state.accounts),
+    });
+    if (drafts.length === 0) {
+      showAlert('Tidak ditemukan nominal uang pada teks. Contoh: "kopi 25rb, parkir goceng"');
+      return;
+    }
+    state.pendingDrafts.push(...drafts);
+    renderPendingDrafts();
+  });
+
+  // Simulate Bank Notification
+  document.getElementById('simulateBankNotifBtn').addEventListener('click', () => {
+    const notifDraft = BankNotificationParser.parseNotification({
+      packageName: 'com.bca',
+      title: 'BCA mobile',
+      body: 'Transaksi QRIS Rp 45.000 di Kopi Kenangan berhasil',
+      bookId: state.activeBookId,
+      accounts: Object.values(state.accounts),
+    });
+    if (notifDraft) {
+      state.pendingDrafts.push(notifDraft);
+      renderPendingDrafts();
+    }
+  });
+
+  // Confirm All Drafts
+  document.getElementById('confirmAllDraftsBtn').addEventListener('click', () => {
+    for (const draft of state.pendingDrafts) {
+      const event = confirmDraftToEvent(
+        { ...draft, confirmed: true },
+        hlc.deviceId,
+        nextSeq(),
+        hlc
+      );
+      state.events.push(event);
+    }
+    state.pendingDrafts = [];
+    renderAll();
+  });
+
+  // Draft Single Confirm / Discard
+  document.getElementById('pendingDraftsList').addEventListener('click', (e) => {
+    const confirmBtn = e.target.closest('[data-confirm-draft]');
+    if (confirmBtn) {
+      const id = confirmBtn.dataset.confirmDraft;
+      const draft = state.pendingDrafts.find((d) => d.draftId === id);
+      if (draft) {
+        const ev = confirmDraftToEvent(
+          { ...draft, confirmed: true },
+          hlc.deviceId,
+          nextSeq(),
+          hlc
+        );
+        state.events.push(ev);
+        state.pendingDrafts = state.pendingDrafts.filter((d) => d.draftId !== id);
+        renderAll();
+      }
+      return;
+    }
+
+    const discardBtn = e.target.closest('[data-discard-draft]');
+    if (discardBtn) {
+      const id = discardBtn.dataset.discardDraft;
+      state.pendingDrafts = state.pendingDrafts.filter((d) => d.draftId !== id);
+      renderPendingDrafts();
+    }
+  });
+
+  // History Search, Filter, Void/Restore & Export CSV
+  document.getElementById('historySearchInput').addEventListener('input', renderAll);
+  document.getElementById('historyFilterKind').addEventListener('change', renderAll);
+
+  document.getElementById('ledgerTableBody').addEventListener('click', (e) => {
+    const voidBtn = e.target.closest('[data-void-txn]');
+    if (voidBtn) {
+      appendEvent(EventTypes.TXN_VOIDED, { txnId: voidBtn.dataset.voidTxn });
+      return;
+    }
+    const restoreBtn = e.target.closest('[data-restore-txn]');
+    if (restoreBtn) {
+      appendEvent(EventTypes.TXN_RESTORED, { txnId: restoreBtn.dataset.restoreTxn });
+    }
+  });
+
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    const projection = DoubleEntryLedger.project(state.accounts, state.events);
+    const lines = ['txn_id,occurred_at,status,kind,note,account_id,amount_minor,currency'];
+    for (const p of projection.postings) {
+      const t = projection.transactions[p.txnId];
+      lines.push(
+        `${t.txnId},${new Date(t.occurredAtMs).toISOString()},${
+          t.isVoided ? 'VOIDED' : 'ACTIVE'
+        },${t.kind},"${(t.note || '').replace(/"/g, '""')}",${p.accountId},${p.amountMinor},${p.currency}`
+      );
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `paskas-ledger-${state.activeBookId}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Wallet Reconciliation Form
+  document.getElementById('reconcileForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const walletId = document.getElementById('reconWalletSelect').value;
+    const actualMinor = Number.parseInt(
+      document.getElementById('reconActualAmount').value,
+      10
+    );
+    if (!Number.isSafeInteger(actualMinor)) return;
+
+    const projection = DoubleEntryLedger.project(state.accounts, state.events);
+    const balances = DoubleEntryLedger.computeWalletBalances(state.accounts, projection);
+    const currentBal = balances[walletId] || 0;
+    const delta = actualMinor - currentBal;
+    if (delta === 0) {
+      showAlert('Saldo dompet sudah sesuai dengan saldo nyata (selisih Rp 0).');
+      return;
+    }
+
+    appendEvent(EventTypes.TXN_CREATED, {
+      txnId: `recon-${Date.now()}`,
+      kind: delta > 0 ? 'INCOME' : 'EXPENSE',
+      walletAccountId: walletId,
+      categoryAccountId: delta > 0 ? 'cat-gaji' : 'cat-admin',
+      amountMinor: Math.abs(delta),
+      currency: 'IDR',
+      occurredAt: Date.now(),
+      note: 'Penyesuaian Rekonsiliasi Saldo Dompet',
+      source: TxnSource.MANUAL,
+    });
+    document.getElementById('reconActualAmount').value = '';
+  });
+
+  // Zakat Nisab Input
+  document.getElementById('zakatNisabInput').addEventListener('input', renderAll);
+
+  // Split Bill Form
+  document.getElementById('splitBillForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const total = Number.parseInt(document.getElementById('splitTotalInput').value, 10);
+    const people = document
+      .getElementById('splitParticipantsInput')
+      .value.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (total <= 0 || people.length === 0) return;
+    state.splitShares = DoubleEntryLedger.splitBillEqually(total, people);
+    renderSocialAndUmkm();
+  });
+
+  // Debt Partial Payment & WhatsApp Reminder Generator
+  document.getElementById('debtsList').addEventListener('click', (e) => {
+    const payBtn = e.target.closest('[data-pay-debt]');
+    if (payBtn) {
+      const id = payBtn.dataset.payDebt;
+      state.debts = state.debts.map((d) => {
+        if (d.debtId !== id) return d;
+        const payAmount = Math.min(50_000, d.remainingMinor);
+        return DoubleEntryLedger.applyDebtPayment(d, payAmount);
+      });
+      renderAll();
+      return;
+    }
+
+    const waBtn = e.target.closest('[data-wa-debt]');
+    if (waBtn) {
+      const debt = state.debts.find((d) => d.debtId === waBtn.dataset.waDebt);
+      if (!debt) return;
+      const draftMsg = DebtAndSplitBillManager.buildWhatsAppReminderDraft(
+        debt,
+        waBtn.dataset.waTone,
+        formatIdr(debt.remainingMinor),
+        'BCA 1234567890'
+      );
+      document.getElementById('waReminderText').value = draftMsg;
+      document.getElementById('waReminderBox').classList.remove('hidden');
+    }
+  });
+
+  // Module Toggles
+  document.getElementById('moduleSwitchesList').addEventListener('change', (e) => {
+    const chk = e.target.closest('[data-toggle-module]');
+    if (!chk) return;
+    state.enabledModules[chk.dataset.toggleModule] = chk.checked;
+  });
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tabId);
+  });
+  document.querySelectorAll('.tab-panel').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.id !== `tab-${tabId}`);
+    panel.classList.toggle('active', panel.id === `tab-${tabId}`);
+  });
+}
+
+seedInitialEvents();
+bindUiEvents();
+renderAll();
+
+</script>
+</body>
+</html>

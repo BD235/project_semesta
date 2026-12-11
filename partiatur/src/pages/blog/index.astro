@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import ArticleCard from '../../modules/blog/components/ArticleCard.astro';
+import Pagination from '../../modules/shared/ui/Pagination.astro';
+import EmptyState from '../../modules/shared/ui/EmptyState.astro';
+import { getCollection } from 'astro:content';
+
+export const prerender = false;
+
+let allPosts: any[] = [];
+try {
+  allPosts = await getCollection('blog');
+} catch (e) {
+  console.error('Gagal mengambil koleksi blog:', e);
+}
+
+type BlogPost = (typeof allPosts)[number];
+const sortedPosts = [...allPosts].sort((a: BlogPost, b: BlogPost) => {
+  const timeA = a.data?.publishDate ? new Date(a.data.publishDate).getTime() : 0;
+  const timeB = b.data?.publishDate ? new Date(b.data.publishDate).getTime() : 0;
+  return timeB - timeA;
+});
+
+const pageSize = 9;
+const pageParam = Astro.url.searchParams.get('page');
+const parsedPage = pageParam ? parseInt(pageParam, 10) : 1;
+const currentPage = isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
+const totalPages = Math.max(1, Math.ceil(sortedPosts.length / pageSize));
+
+const startIndex = (currentPage - 1) * pageSize;
+const endIndex = startIndex + pageSize;
+const paginatedPosts: BlogPost[] = sortedPosts.slice(startIndex, endIndex);
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Blog & Edukasi Liturgi' },
+];
+---
+
+<BaseLayout
+  title="Blog & Edukasi Musik Liturgi | Partiatur"
+  description="Kumpulan artikel, panduan pemilihan lagu menurut kalender Gereja, dan edukasi seputar musik paduan suara liturgi Katolik."
+>
+  <div class="space-y-8 pb-16">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <!-- Header Section -->
+    <header class="text-center max-w-2xl mx-auto space-y-3 pt-4 sm:pt-6 border-b border-ink pb-8">
+      <h1 class="font-serif-liturgical text-h2 sm:text-h1 font-bold text-base-content leading-tight">
+        Blog & Edukasi Musik Liturgi
+      </h1>
+      <p class="text-caption sm:text-body text-base-content/80 font-sans leading-relaxed">
+        Memahami kaidah liturgi Gereja, peran paduan suara dalam perayaan Ekaristi, dan tips latihan vokal bagi dirigen serta organis paroki.
+      </p>
+    </header>
+
+    <!-- State Kosong -->
+    {paginatedPosts.length === 0 && (
+      <EmptyState
+        title="Belum Ada Artikel yang Diterbitkan"
+        description="Artikel edukasi musik liturgi sedang dipersiapkan oleh tim redaksi."
+        actionText="Kembali ke Beranda"
+        actionHref="/"
+      />
+    )}
+
+    <!-- Grid Artikel -->
+    {paginatedPosts.length > 0 && (
+      <section aria-label="Daftar Artikel Blog" class="space-y-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {paginatedPosts.map((post) => (
+            <ArticleCard post={post} />
+          ))}
+        </div>
+
+        {totalPages > 1 && (
+          <div class="pt-4 flex justify-center">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              baseUrl="/blog"
+            />
+          </div>
+        )}
+      </section>
+    )}
+  </div>
+</BaseLayout>

@@ -15,9 +15,13 @@ Monorepo berisi kumpulan project lokal yang dikonsolidasikan ke dalam satu repos
 | [`folioblox/`](./folioblox) | `~/projects_semesta/folioblox` | Website portofolio berbasis Astro |
 | [`sidebar-studio/`](./sidebar-studio) | `~/projects_semesta/sidebar-studio` | Aplikasi web berbasis Vite |
 | [`wellora/`](./wellora) | `~/projects_semesta/wellora` | Landing page / aplikasi web berbasis Vite |
+| [`partiatur/`](./partiatur) | `~/projects/partiatur` | Aplikasi web Astro + Cloudflare + Supabase (termasuk fitur unified auth/login) |
+| [`de-roadmap-2027/`](./de-roadmap-2027) | `~/de-roadmap-2027` | Catatan & materi belajar Data Engineering roadmap |
+| [`clipper-streamer/`](./clipper-streamer) | `~/clipper-streamer` | Script Python `auto_clip.py` (video `.mp4` & model `.onnx` dikecualikan) |
+| [`paskas/`](./paskas) | `~/clipper-streamer/paskas` | Project Android Kotlin/Gradle multi-modul + web dashboard |
 
 ## Catatan Keamanan & Konfigurasi
 
-- Seluruh file rahasia (`.env`, `.env.local`, `.dev.vars`, `*.pem`, `*.key`, dan `supabase/.temp/`) dikecualikan dari repository ini.
+- Seluruh file rahasia (`.env`, `.env.local`, `.dev.vars`, `local.properties`, `*.pem`, `*.key`, `*.jks`, `*.keystore`, dan `supabase/.temp/`) dikecualikan dari repository ini.
 - Gunakan file template seperti `.env.example` atau `.dev.vars.example` di masing-masing subfolder jika tersedia.
-- Dependency (`node_modules/`, `.venv/`), hasil build (`dist/`, `build/`), cache, dan database lokal (`*.db`) tidak disertakan.
+- Dependency (`node_modules/`, `.venv/`), hasil build (`dist/`, `build/`, `.wrangler/`, `.gradle/`, `*.apk`, `*.aab`), cache, database lokal (`*.db`), serta file video/model besar (`*.mp4`, `*.onnx`) tidak disertakan.

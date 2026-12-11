@@ -1,0 +1,66 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { formatDateTime } from '../../shared/lib/format';
+import { Shield } from 'lucide-astro';
+
+export interface AuditLogItem {
+  id: number;
+  adminEmail: string;
+  action: string;
+  targetResource: string;
+  details?: string | null;
+  createdAt: string;
+}
+
+export interface Props extends HTMLAttributes<'div'> {
+  logs: AuditLogItem[];
+}
+
+const { logs, class: className, ...rest } = Astro.props;
+---
+
+<div
+  class:list={[
+    'bg-base-100 rounded-[var(--radius-box)] border border-ink p-5 shadow-xs space-y-4',
+    className,
+  ]}
+  {...rest}
+>
+  <div class="flex items-center gap-2 pb-3 border-b border-ink">
+    <Shield class="w-4 h-4 stroke-[1.75] text-primary" />
+    <h3 class="font-serif-liturgical text-base font-bold text-base-content">
+      Log Audit Aktivitas Admin
+    </h3>
+  </div>
+
+  {logs.length === 0 ? (
+    <p class="text-caption text-base-content/60 py-3 text-center">
+      Belum ada aktivitas admin tercatat.
+    </p>
+  ) : (
+    <ul class="divide-y divide-ink text-caption">
+      {logs.map((log) => (
+        <li class="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="badge badge-sm badge-neutral font-mono text-badge uppercase font-semibold">
+                {log.action}
+              </span>
+              <span class="font-medium text-base-content font-mono text-caption">
+                {log.targetResource}
+              </span>
+            </div>
+            <div class="text-caption text-base-content/60">
+              Oleh: <strong class="text-base-content/80">{log.adminEmail}</strong>
+              {log.details && <span class="ml-1 text-base-content/50">• {log.details}</span>}
+            </div>
+          </div>
+
+          <time class="text-caption text-base-content/60 font-tabular shrink-0">
+            {formatDateTime(log.createdAt)}
+          </time>
+        </li>
+      ))}
+    </ul>
+  )}
+</div>

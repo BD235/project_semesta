@@ -1,0 +1,244 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../modules/shared/ui/Breadcrumb.astro';
+import { SERVICE_PRICING } from '../../modules/services/jasa.service';
+import { env } from 'cloudflare:workers';
+import {
+  PenTool,
+  Music,
+  Users,
+  Piano,
+  MessageCircle,
+  ArrowRight,
+  Check,
+  Clock,
+} from 'lucide-astro';
+
+export const prerender = false;
+
+const whatsappNumber = env?.WHATSAPP_SUPPORT_NUMBER || '6281234567890';
+const waConsultUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Halo Admin Partiatur, saya ingin berkonsultasi mengenai jasa penulisan notasi musik liturgi.')}`;
+
+const breadcrumbItems = [
+  { label: 'Beranda', href: '/' },
+  { label: 'Jasa Notasi Musik' },
+];
+---
+
+<BaseLayout
+  title="Jasa Tulis & Aransemen Notasi Musik Liturgi Katolik | Partiatur"
+  description="Layanan profesional transkripsi not balok-angka, aransemen paduan suara SATB, dan iringan organ liturgis untuk paduan suara dan paroki."
+>
+  <div class="space-y-8 pb-16 font-editorial-mono">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <!-- Header Banner Berlatar Kuning Mustard -->
+    <section class="bg-banner border border-ink p-6 sm:p-8 space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 bg-base-100 border border-ink text-caption font-bold text-base-content">
+        <PenTool class="w-4 h-4 stroke-[2]" />
+        <span>Pelayanan Musik Gerejawi Profesional</span>
+      </div>
+
+      <h1 class="font-editorial-mono text-h2 sm:text-h1 font-bold text-base-content leading-tight">
+        Jasa Transkripsi & Aransemen Notasi Musik Liturgi Katolik
+      </h1>
+
+      <p class="text-caption sm:text-body text-base-content/85 max-w-2xl leading-relaxed">
+        Bantu paduan suara dan pengiring paroki Anda menyanyikan pujian terbaik dengan notasi yang rapi, akurat, dan sesuai kaidah liturgi Gereja Katolik.
+      </p>
+
+      <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+        <a
+          href="/jasa-tulis/pesan"
+          class="btn btn-primary min-h-[46px] px-6 border border-ink text-caption font-bold w-full sm:w-auto inline-flex items-center justify-center gap-2"
+        >
+          <span>Ajukan Permohonan Jasa</span>
+          <ArrowRight class="w-4 h-4 stroke-[2]" />
+        </a>
+        <a
+          href={waConsultUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-outline bg-base-100 border border-ink min-h-[46px] px-6 text-caption font-bold w-full sm:w-auto inline-flex items-center justify-center gap-2"
+        >
+          <MessageCircle class="w-4 h-4 stroke-[2]" />
+          <span>Konsultasi WhatsApp</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3 Layanan Utama (US-06.1) -->
+    <section class="space-y-5">
+      <div class="border-b border-ink pb-3 flex items-baseline justify-between">
+        <h2 class="font-editorial-mono text-h3 font-bold text-base-content">
+          Tiga Layanan Khusus Liturgi
+        </h2>
+        <span class="text-caption text-base-content/75">Pilih sesuai kebutuhan koor</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 border border-ink divide-y md:divide-y-0 md:divide-x divide-ink bg-base-100">
+        <!-- 1. Transkripsi -->
+        <div class="p-6 flex flex-col justify-between space-y-6">
+          <div class="space-y-3.5">
+            <div class="w-10 h-10 bg-base-200 border border-ink text-base-content flex items-center justify-center">
+              <Music class="w-5 h-5 stroke-[1.75]" />
+            </div>
+            <h3 class="font-editorial-mono text-h3 font-bold text-base-content">
+              01. Transkripsi Notasi
+            </h3>
+            <p class="text-caption text-base-content/80 leading-relaxed">
+              Konversi not balok ke not angka (solmisasi) agar mudah dibaca oleh anggota koor paroki, atau dari manuskrip tulisan tangan / audio rekaman ke partitur digital.
+            </p>
+            <ul class="text-caption text-base-content/85 space-y-2 pt-1">
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Not Balok ke Not Angka / sebaliknya</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Penulisan suku kata lirik presisi</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Tata letak bersih siap cetak A4</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-ink space-y-2">
+            <div class="text-caption text-base-content/70 uppercase font-bold">Rentang Biaya</div>
+            <div class="text-h3 font-bold font-tabular text-primary-ink">
+              {SERVICE_PRICING.transkripsi.priceRange}
+            </div>
+            <div class="text-caption text-base-content/75 flex items-center gap-1.5">
+              <Clock class="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Estimasi: {SERVICE_PRICING.transkripsi.estimateDays}</span>
+            </div>
+            <a
+              href="/jasa-tulis/pesan?layanan=transkripsi"
+              class="btn btn-outline w-full min-h-[42px] border border-ink text-caption font-bold mt-2"
+            >
+              Pilih Transkripsi
+            </a>
+          </div>
+        </div>
+
+        <!-- 2. Aransemen SATB (Terfavorit) -->
+        <div class="p-6 bg-base-200/50 flex flex-col justify-between space-y-6">
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between">
+              <div class="w-10 h-10 bg-primary border border-ink text-primary-content flex items-center justify-center">
+                <Users class="w-5 h-5 stroke-[1.75]" />
+              </div>
+              <span class="px-2.5 py-0.5 bg-secondary border border-ink text-badge font-bold uppercase">
+                Terpopuler
+              </span>
+            </div>
+            <h3 class="font-editorial-mono text-h3 font-bold text-base-content">
+              02. Aransemen SATB
+            </h3>
+            <p class="text-caption text-base-content/80 leading-relaxed">
+              Penyusunan harmoni 4 suara (Sopran, Alto, Tenor, Bass) atau paduan suara sejenis yang disesuaikan dengan jangkauan vokal awam paroki.
+            </p>
+            <ul class="text-caption text-base-content/85 space-y-2 pt-1">
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Harmoni sakral 4 suara SATB berbobot</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Pilihan format not angka atau balok</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Sesuai jangkauan vokal koor paroki</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-ink space-y-2">
+            <div class="text-caption text-base-content/70 uppercase font-bold">Rentang Biaya</div>
+            <div class="text-h3 font-bold font-tabular text-primary-ink">
+              {SERVICE_PRICING.aransemen_satb.priceRange}
+            </div>
+            <div class="text-caption text-base-content/75 flex items-center gap-1.5">
+              <Clock class="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Estimasi: {SERVICE_PRICING.aransemen_satb.estimateDays}</span>
+            </div>
+            <a
+              href="/jasa-tulis/pesan?layanan=aransemen_satb"
+              class="btn btn-primary w-full min-h-[42px] border border-ink text-caption font-bold mt-2"
+            >
+              Pilih Aransemen SATB
+            </a>
+          </div>
+        </div>
+
+        <!-- 3. Iringan Organ -->
+        <div class="p-6 flex flex-col justify-between space-y-6">
+          <div class="space-y-3.5">
+            <div class="w-10 h-10 bg-base-200 border border-ink text-base-content flex items-center justify-center">
+              <Piano class="w-5 h-5 stroke-[1.75]" />
+            </div>
+            <h3 class="font-editorial-mono text-h3 font-bold text-base-content">
+              03. Iringan Organ
+            </h3>
+            <p class="text-caption text-base-content/80 leading-relaxed">
+              Pembuatan partitur iringan piano/organ yang mengalir, menopang nyanyian jemaat tanpa mendominasi, lengkap dengan panduan registrasi dan akor.
+            </p>
+            <ul class="text-caption text-base-content/85 space-y-2 pt-1">
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Partitur iringan organ / keyboard 2 tangan</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Notasi akor lengkap untuk improvisasi</span>
+              </li>
+              <li class="flex items-center gap-2">
+                <Check class="w-4 h-4 stroke-[2] text-success shrink-0" />
+                <span>Prelude dan postlude opsional</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-ink space-y-2">
+            <div class="text-caption text-base-content/70 uppercase font-bold">Rentang Biaya</div>
+            <div class="text-h3 font-bold font-tabular text-primary-ink">
+              {SERVICE_PRICING.iringan_organ.priceRange}
+            </div>
+            <div class="text-caption text-base-content/75 flex items-center gap-1.5">
+              <Clock class="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Estimasi: {SERVICE_PRICING.iringan_organ.estimateDays}</span>
+            </div>
+            <a
+              href="/jasa-tulis/pesan?layanan=iringan_organ"
+              class="btn btn-outline w-full min-h-[42px] border border-ink text-caption font-bold mt-2"
+            >
+              Pilih Iringan Organ
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA Bar -->
+    <section class="border border-ink bg-base-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="space-y-1 text-center sm:text-left">
+        <h3 class="font-editorial-mono text-h3 font-bold text-base-content">
+          Siap Memperindah Musik Pelayanan Paroki Anda?
+        </h3>
+        <p class="text-caption text-base-content/80">
+          Unggah naskah foto atau rekaman audio Anda sekarang untuk peninjauan tanpa dipungut biaya.
+        </p>
+      </div>
+      <a
+        href="/jasa-tulis/pesan"
+        class="btn btn-primary min-h-[46px] px-6 border border-ink text-caption font-bold shrink-0 inline-flex items-center gap-2"
+      >
+        <span>Mulai Formulir Pemesanan</span>
+        <ArrowRight class="w-4 h-4 stroke-[2]" />
+      </a>
+    </section>
+  </div>
+</BaseLayout>
