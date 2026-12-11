@@ -1,0 +1,381 @@
+---
+import BrandLogos from '../components/BrandLogos.astro';
+import '../styles/global.css';
+
+const SERVICES = [
+  { num: '#01', title: 'Brand Strategy' },
+  { num: '#02', title: 'Brand Identity Design' },
+  { num: '#03', title: 'Packaging Design' },
+  { num: '#04', title: 'Creative Direction' },
+];
+
+const PORTFOLIO_ITEMS = [
+  {
+    src: '/images/work-jacket.jpg',
+    alt: 'Black puffer jacket hanging on metallic rail',
+    imgClass: '-scale-x-100',
+  },
+  {
+    src: '/images/work-headphones.jpg',
+    alt: 'Monochrome portrait wearing silver headphones',
+    imgClass: '',
+  },
+  {
+    src: '/images/work-bottle.jpg',
+    alt: 'Minimalist dark glass pump bottle on stone',
+    imgClass: '',
+  },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Folioblox — Creative Director</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div data-scroll-progress class="scroll-progress"></div>
+    <div data-cursor-aura class="cursor-aura"></div>
+
+    <div class="min-h-screen bg-[#0A0A0A] text-white selection:bg-[#FF551A] selection:text-white">
+      <!-- Layered Top Shell: Hero + Trusted Brands -->
+      <div class="bg-[#141414] rounded-b-[36px] md:rounded-b-[44px] overflow-hidden">
+        <!-- Section 1: Hero -->
+        <section
+          id="home"
+          class="relative w-full min-h-[760px] lg:h-[900px] xl:h-[940px] rounded-b-[36px] md:rounded-b-[44px] overflow-hidden bg-[#180706] flex flex-col justify-between"
+        >
+          <!-- Base gradient fallback -->
+          <div
+            aria-hidden="true"
+            class="absolute inset-0 bg-[radial-gradient(ellipse_at_45%_25%,#ff6422_0%,#d6330e_45%,#3d0d0a_82%,#150505_100%)]"
+          ></div>
+
+          <!-- Hero editorial portrait with scroll, cursor, and float parallax -->
+          <div
+            data-hero-portrait-scroll
+            class="absolute inset-0 pointer-events-none select-none will-change-transform"
+          >
+            <div data-hero-portrait-mouse class="w-full h-full will-change-transform">
+              <div class="portrait-float w-full h-full">
+                <img
+                  data-hero-portrait
+                  src="/images/hero-portrait.jpg"
+                  alt="Creative Director portrait"
+                  class="w-full h-full object-cover object-[50%_28%] scale-[1.06] pointer-events-none select-none will-change-transform"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Living fiery orange aurora orbs -->
+          <div
+            aria-hidden="true"
+            data-hero-glow
+            class="absolute inset-0 pointer-events-none will-change-transform"
+          >
+            <div
+              class="aurora-drift-a absolute inset-0 mix-blend-screen"
+              style="background: radial-gradient(ellipse 62% 56% at 15% 14%, rgba(255, 107, 36, 0.78) 0%, rgba(255, 78, 20, 0.36) 44%, rgba(0, 0, 0, 0) 76%);"
+            ></div>
+            <div
+              class="aurora-drift-b absolute inset-0 mix-blend-screen"
+              style="background: radial-gradient(ellipse 52% 48% at 72% 22%, rgba(255, 51, 10, 0.5) 0%, rgba(220, 40, 12, 0.2) 45%, rgba(0, 0, 0, 0) 75%);"
+            ></div>
+          </div>
+
+          <!-- Warm rising ember bokeh particles -->
+          <canvas
+            data-hero-embers
+            aria-hidden="true"
+            class="absolute inset-0 w-full h-full pointer-events-none z-[2]"
+          ></canvas>
+
+          <!-- Subtle bottom vignette scrim -->
+          <div
+            aria-hidden="true"
+            class="absolute inset-0 pointer-events-none z-[3]"
+            style="background: linear-gradient(to top, rgba(16, 4, 4, 0.94) 0%, rgba(22, 6, 5, 0.6) 18%, rgba(0, 0, 0, 0) 44%);"
+          ></div>
+
+          <!-- Top Navigation Bar -->
+          <header class="relative z-10 w-full max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 pt-7 lg:pt-9 flex items-center justify-between">
+            <a
+              data-hero-nav
+              href="#home"
+              class="text-[19px] font-bold tracking-[-0.03em] text-white"
+            >
+              Folioblox
+            </a>
+
+            <nav class="flex items-center gap-6 sm:gap-7 lg:gap-10">
+              <a
+                data-hero-nav
+                href="#home"
+                class="nav-link text-[13px] lg:text-[14px] font-medium text-white/85 hover:text-white transition-colors"
+              >
+                Home
+              </a>
+              <a
+                data-hero-nav
+                href="#about"
+                class="nav-link text-[13px] lg:text-[14px] font-medium text-white/85 hover:text-white transition-colors"
+              >
+                About
+              </a>
+              <a
+                data-hero-nav
+                href="#projects"
+                class="nav-link text-[13px] lg:text-[14px] font-medium text-white/85 hover:text-white transition-colors"
+              >
+                Projects
+              </a>
+              <a
+                data-hero-nav
+                data-magnetic
+                href="#contact"
+                class="cta-pill cta-pill-white inline-flex items-center gap-3.5 bg-white text-[#111111] rounded-full pl-5 pr-1.5 py-1.5 text-[13px] font-semibold tracking-[-0.01em] hover:bg-white/95 shrink-0 will-change-transform"
+              >
+                <span>Get in touch</span>
+                <span class="cta-arrow-wrap w-8 h-8 rounded-full bg-[#F2541B] text-white flex items-center justify-center">
+                  <span class="cta-arrow-primary">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <span class="cta-arrow-secondary" aria-hidden="true">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                    >
+                      <path
+                        d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </a>
+            </nav>
+          </header>
+
+          <!-- Hero Center Typography Grid -->
+          <div
+            data-hero-text-parallax
+            class="relative z-10 w-full max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 my-auto grid grid-cols-1 md:grid-cols-12 items-center gap-8 will-change-transform"
+          >
+            <div class="md:col-span-7">
+              <p
+                data-hero-eyebrow
+                class="text-[20px] sm:text-[24px] lg:text-[26px] font-semibold tracking-[-0.02em] text-white/95 mb-2 lg:mb-3"
+              >
+                Hey, I'm a
+              </p>
+              <h1 class="text-[64px] sm:text-[84px] lg:text-[104px] xl:text-[116px] font-bold leading-[0.96] tracking-[-0.035em] text-white">
+                <span class="block overflow-hidden">
+                  <span class="block" data-hero-line>Creative</span>
+                </span>
+                <span class="block overflow-hidden">
+                  <span class="block" data-hero-line>Director</span>
+                </span>
+              </h1>
+            </div>
+
+            <div class="md:col-span-4 md:col-start-9 md:mt-16 lg:mt-20">
+              <h2 class="text-[24px] sm:text-[28px] lg:text-[32px] font-semibold leading-[1.16] tracking-[-0.025em] text-white">
+                <span class="block overflow-hidden">
+                  <span class="block" data-hero-line>Great design should</span>
+                </span>
+                <span class="block overflow-hidden">
+                  <span class="block" data-hero-line>feel invisible.</span>
+                </span>
+              </h2>
+              <p
+                data-hero-subcopy
+                class="mt-4 text-[13px] lg:text-[14px] leading-[1.6] text-white/65 max-w-[300px]"
+              >
+                From logo to language, I build brands that connect and convert.
+              </p>
+            </div>
+          </div>
+
+          <!-- Hero Bottom 4-Column Services Strip -->
+          <div class="relative z-10 w-full max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 pb-10 lg:pb-12 pt-6 grid grid-cols-2 md:grid-cols-4 gap-6 lg:gap-8">
+            {SERVICES.map((service) => (
+              <div data-hero-service class="service-item group cursor-default">
+                <p class="text-[13px] font-semibold text-[#F2541B] tracking-[-0.01em] mb-1.5 transition-transform duration-300 ease-out group-hover:translate-x-1">
+                  {service.num}
+                </p>
+                <p class="text-[14px] lg:text-[15px] font-medium text-white/90 tracking-[-0.01em] transition-colors duration-300 group-hover:text-white">
+                  {service.title}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <!-- Section 2: Trusted Brands Strip -->
+        <section class="w-full max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 py-16 lg:py-24 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 lg:gap-12">
+          <p class="text-[13px] lg:text-[14px] leading-[1.4] text-white/75 shrink-0 font-normal">
+            Trusted by Brands I've
+            <br />
+            Helped Shape
+          </p>
+
+          <BrandLogos />
+        </section>
+      </div>
+
+      <!-- Section 3: Behind the Designs Showcase -->
+      <section
+        id="about"
+        class="w-full max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 pt-24 lg:pt-36 pb-14 lg:pb-20"
+      >
+        <!-- Top Two-Column Header -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-start">
+          <div class="lg:col-span-6">
+            <p
+              data-about-eyebrow
+              class="text-[18px] lg:text-[20px] font-semibold text-[#F2541B] tracking-[-0.015em] mb-4"
+            >
+              Behind the Designs
+            </p>
+            <h2 class="text-[40px] sm:text-[52px] lg:text-[62px] font-bold leading-[1.06] tracking-[-0.035em] text-white">
+              <span class="block overflow-hidden">
+                <span class="block" data-about-line>Shaping</span>
+              </span>
+              <span class="block overflow-hidden">
+                <span class="block" data-about-line>Experiences That</span>
+              </span>
+              <span class="block overflow-hidden">
+                <span class="block" data-about-line>Make Life Simpler</span>
+              </span>
+            </h2>
+          </div>
+
+          <div class="lg:col-span-5 lg:col-start-8 flex flex-col justify-between lg:pt-1">
+            <p
+              data-about-copy
+              class="text-[20px] sm:text-[23px] lg:text-[25px] font-medium leading-[1.36] tracking-[-0.02em] text-white/95"
+            >
+              I'm a product designer focused on building clean, intuitive
+              interfaces that solve real-world problems.
+            </p>
+
+            <div
+              id="contact"
+              data-about-cta
+              class="mt-8 lg:mt-11 flex items-center justify-between gap-6"
+            >
+              <p class="text-[12px] lg:text-[13px] leading-[1.45] text-white/50">
+                Let's Build Something
+                <br />
+                Meaningful Together
+              </p>
+
+              <a
+                data-magnetic
+                href="#home"
+                class="cta-pill cta-pill-orange inline-flex items-center gap-3.5 bg-[#F2541B] text-white rounded-full pl-5 pr-1.5 py-1.5 text-[13px] font-semibold tracking-[-0.01em] hover:bg-[#ff5e26] shrink-0 will-change-transform"
+              >
+                <span>Get in touch</span>
+                <span class="cta-arrow-wrap w-8 h-8 rounded-full bg-white text-[#F2541B] flex items-center justify-center">
+                  <span class="cta-arrow-primary">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <span class="cta-arrow-secondary" aria-hidden="true">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                    >
+                      <path
+                        d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom 3-Card Portfolio Grid -->
+        <div
+          id="projects"
+          class="mt-16 lg:mt-24 grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6"
+        >
+          {PORTFOLIO_ITEMS.map((item) => (
+            <div
+              data-portfolio-card
+              class="portfolio-card relative group aspect-[3/3.85] rounded-[24px] lg:rounded-[28px] overflow-hidden bg-[#1A1A1A] ring-1 ring-white/0 hover:ring-white/15 will-change-transform"
+            >
+              <div class="card-glare absolute inset-0 z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div
+                data-card-parallax
+                class="w-full h-full scale-[1.16] will-change-transform"
+              >
+                <div class="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.06]">
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    class={`w-full h-full object-cover ${item.imgClass}`}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <script>
+      import '../scripts/animations';
+    </script>
+  </body>
+</html>

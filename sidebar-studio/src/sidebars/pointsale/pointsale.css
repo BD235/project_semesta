@@ -1,0 +1,31 @@
+.ps-sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+  user-select: none;
+  overflow: hidden;
+}
+
+.ps-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+  text-align: left;
+}
+
+.ps-item:hover:not(.ps-item-active) {
+  background-color: var(--sb-hover);
+}
+
+.ps-item-active {
+  background-color: var(--sb-active-bg);
+  border-color: var(--sb-border);
+  color: var(--sb-active-text);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}

@@ -1,0 +1,101 @@
+---
+import { ArrowUp, Clock3, Mail, MapPin, MessageCircle } from '@lucide/astro';
+import BrandLogo from './BrandLogo.astro';
+import SocialIcon from './SocialIcon.astro';
+import { site } from '../lib/site';
+import { buildInquiryUrl } from '../lib/whatsapp';
+
+const year = new Date().getFullYear();
+const inquiryUrl = buildInquiryUrl();
+---
+
+<footer class="border-t border-white/10 bg-ink-soft/50">
+  <div class="shell py-16 lg:py-20">
+    <div class="grid gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <BrandLogo />
+        <p class="mt-6 max-w-sm text-sm leading-7 text-muted">
+          Single-origin Nusantara, dipanggang dalam batch kecil untuk kafe, distributor, dan
+          penikmat kopi rumahan.
+        </p>
+        <div class="mt-7 flex items-center gap-2">
+          {
+            site.socials.map((social) => (
+              <a
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={social.label}
+                class="flex size-10 items-center justify-center rounded-full border border-white/10 text-muted hover:border-white/25 hover:text-ivory"
+              >
+                <SocialIcon name={social.icon} />
+              </a>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="lg:col-span-2">
+        <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">Navigasi</p>
+        <nav class="mt-5 flex flex-col gap-3" aria-label="Navigasi footer">
+          {
+            site.nav.map((item) => (
+              <a href={item.href} class="text-sm text-zinc-400 hover:text-ivory">
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+
+      <div class="lg:col-span-3">
+        <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">Kontak</p>
+        <ul class="mt-5 flex flex-col gap-4 text-sm text-zinc-400">
+          <li class="flex gap-3">
+            <MapPin class="mt-0.5 size-4 shrink-0 text-amber-bright" aria-hidden="true" />
+            <span>
+              {site.address.street}<br />
+              {site.address.city}, {site.address.region} {site.address.postalCode}
+            </span>
+          </li>
+          <li>
+            <a href={`mailto:${site.email}`} class="flex items-center gap-3 hover:text-ivory">
+              <Mail class="size-4 shrink-0 text-amber-bright" aria-hidden="true" />
+              {site.email}
+            </a>
+          </li>
+          <li>
+            <a
+              href={inquiryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center gap-3 hover:text-ivory"
+            >
+              <MessageCircle class="size-4 shrink-0 text-amber-bright" aria-hidden="true" />
+              {site.whatsappDisplay}
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="lg:col-span-2">
+        <p class="text-xs font-medium uppercase tracking-[0.18em] text-muted">Jam operasional</p>
+        <p class="mt-5 flex items-start gap-3 text-sm leading-6 text-zinc-400">
+          <Clock3 class="mt-0.5 size-4 shrink-0 text-amber-bright" aria-hidden="true" />
+          {site.hours}
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+      <p>© {year} {site.name}. Semua hak dilindungi.</p>
+      <div class="flex items-center gap-5">
+        <p>Dibuat dengan presisi di Jakarta.</p>
+        <a href="#beranda" class="inline-flex items-center gap-1.5 text-zinc-400 hover:text-ivory">
+          Kembali ke atas
+          <ArrowUp class="size-3.5" aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>

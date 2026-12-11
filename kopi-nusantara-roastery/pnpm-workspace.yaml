@@ -1,0 +1,3 @@
+minimumReleaseAgeExclude:
+  - '@lucide/svelte@1.86.0'
+  - svelte@5.60.0

@@ -1,0 +1,30 @@
+{
+  "test_cases": [
+    {
+      "name": "split_bill_odd_remainder",
+      "total_amount": "100000",
+      "member_count": 3,
+      "expected_shares": ["33334", "33333", "33333"],
+      "sum_check": "100000"
+    },
+    {
+      "name": "safe_to_spend_basic",
+      "liquid_wallets": "1000000",
+      "goal_reserves": "200000",
+      "upcoming_obligations": "300000",
+      "remaining_budget": "450000",
+      "days_left": 10,
+      "expected_safe_to_spend": "45000"
+    },
+    {
+      "name": "transfer_with_admin_fee",
+      "source_initial_balance": "500000",
+      "dest_initial_balance": "100000",
+      "transfer_amount": "100000",
+      "admin_fee": "2500",
+      "expected_source_final": "397500",
+      "expected_dest_final": "200000",
+      "expected_report_expense": "2500"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+---
+import { ArrowLeft, Coffee } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import { buttonVariants } from '../components/ui/button';
+import { site } from '../lib/site';
+---
+
+<BaseLayout
+  title={`Halaman tidak ditemukan — ${site.name}`}
+  description="Halaman yang Anda cari tidak tersedia. Kembali ke beranda Kopi Nusantara Roastery."
+  noindex
+>
+  <main class="relative flex min-h-screen items-center justify-center overflow-hidden px-6 py-16">
+    <div class="hero-grid pointer-events-none absolute inset-0 -z-20" aria-hidden="true"></div>
+    <div
+      class="pointer-events-none absolute left-1/2 top-1/2 -z-10 size-[32rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber/10 blur-[120px]"
+      aria-hidden="true"
+    >
+    </div>
+
+    <div class="w-full max-w-xl text-center">
+      <div class="flex justify-center">
+        <BrandLogo href="/" />
+      </div>
+
+      <span
+        class="mx-auto mt-12 flex size-14 items-center justify-center rounded-2xl border border-amber/20 bg-amber/10 text-amber-bright"
+      >
+        <Coffee class="size-7" aria-hidden="true" />
+      </span>
+
+      <p class="mt-8 text-[0.68rem] font-medium uppercase tracking-[0.2em] text-amber-bright">
+        Error 404
+      </p>
+      <h1 class="mt-4 text-4xl font-semibold leading-[0.98] tracking-[-0.05em] text-ivory sm:text-5xl">
+        Cangkir ini kosong.
+      </h1>
+      <p class="mx-auto mt-5 max-w-md text-sm leading-7 text-muted">
+        Halaman yang Anda cari mungkin sudah berpindah. Mari kembali ke beranda dan pilih
+        lot kopi yang tepat.
+      </p>
+
+      <a href="/" class={buttonVariants({ size: 'lg', class: 'mt-8' })}>
+        <ArrowLeft class="size-4" aria-hidden="true" />
+        Kembali ke beranda
+      </a>
+    </div>
+  </main>
+</BaseLayout>

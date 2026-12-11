@@ -1,0 +1,76 @@
+---
+import { Menu, X, ArrowUpRight } from '@lucide/astro';
+import BrandLogo from './BrandLogo.astro';
+import { site } from '../lib/site';
+import { buttonVariants } from './ui/button';
+---
+
+<header data-site-header class="group sticky top-0 z-50">
+  <div
+    class="pointer-events-none absolute inset-0 -z-10 border-b border-white/10 bg-ink/80 opacity-0 backdrop-blur-xl transition-opacity duration-300 group-data-[scrolled=true]:opacity-100"
+  >
+  </div>
+
+  <div class="shell flex h-20 items-center justify-between gap-6">
+    <BrandLogo />
+
+    <nav class="hidden items-center gap-8 lg:flex" aria-label="Navigasi utama">
+      {
+        site.nav.map((item) => (
+          <a
+            href={item.href}
+            data-nav-link
+            class="text-sm text-muted aria-[current=location]:text-ivory"
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="hidden items-center gap-3 lg:flex">
+      <a href="#kontak" class={buttonVariants({ size: 'sm' })}>
+        Pesan Sekarang
+        <ArrowUpRight class="size-4" aria-hidden="true" />
+      </a>
+    </div>
+
+    <details data-mobile-nav class="group relative lg:hidden">
+      <summary
+        class="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-bright [&::-webkit-details-marker]:hidden"
+        aria-label="Buka menu navigasi"
+      >
+        <Menu class="size-5 group-open:hidden" aria-hidden="true" />
+        <X class="hidden size-5 group-open:block" aria-hidden="true" />
+      </summary>
+
+      <div
+        class="absolute right-0 top-full mt-3 w-[min(90vw,20rem)] rounded-3xl border border-white/10 bg-ink-soft/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-xl"
+      >
+        <nav aria-label="Navigasi mobile" class="flex flex-col">
+          {
+            site.nav.map((item) => (
+              <a
+                href={item.href}
+                data-nav-link
+                class="rounded-2xl px-4 py-3 text-sm text-muted aria-[current=location]:bg-white/[0.05] aria-[current=location]:text-ivory"
+              >
+                {item.label}
+              </a>
+            ))
+          }
+          <a href="#kontak" class="mt-2">
+            <span class={buttonVariants({ size: 'md', class: 'w-full' })}>
+              Pesan Sekarang
+              <ArrowUpRight class="size-4" aria-hidden="true" />
+            </span>
+          </a>
+        </nav>
+      </div>
+    </details>
+  </div>
+</header>
+
+<script>
+  import '../scripts/navbar';
+</script>

@@ -1,0 +1,101 @@
+---
+import { getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Navbar from '../components/Navbar.astro';
+import Hero from '../components/Hero.astro';
+import BentoFeatures from '../components/BentoFeatures.astro';
+import InteractiveCatalog from '../components/InteractiveCatalog.svelte';
+import Testimonials from '../components/Testimonials.svelte';
+import FaqSection from '../components/FaqSection.svelte';
+import OrderForm from '../components/OrderForm.svelte';
+import Footer from '../components/Footer.astro';
+import { products } from '../lib/catalog';
+import type { CatalogItem } from '../lib/catalog-view';
+import { faqs } from '../lib/faq';
+import { productImages } from '../lib/product-images';
+import { site } from '../lib/site';
+import { buildInquiryUrl } from '../lib/whatsapp';
+
+const title = `${site.name} — ${site.tagline}`;
+const description = site.description;
+const inquiryUrl = buildInquiryUrl();
+
+const catalogImageSize = 720;
+
+const catalogItems: CatalogItem[] = await Promise.all(
+  products.map(async (product) => {
+    const image = await getImage({
+      src: productImages[product.id],
+      width: catalogImageSize,
+      height: catalogImageSize,
+      fit: 'cover',
+      format: 'webp',
+      quality: 80,
+    });
+
+    return {
+      ...product,
+      image: {
+        src: image.src,
+        width: catalogImageSize,
+        height: catalogImageSize,
+      },
+    };
+  }),
+);
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: faq.answer,
+    },
+  })),
+};
+---
+
+<BaseLayout title={title} description={description}>
+  <script
+    slot="head"
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify(faqSchema)}
+  />
+
+  <Navbar />
+
+  <main id="main-content" tabindex="-1" class="outline-none">
+    <Hero />
+    <BentoFeatures />
+    <InteractiveCatalog items={catalogItems} client:idle />
+    <Testimonials client:visible />
+    <FaqSection client:visible />
+    <OrderForm client:visible />
+  </main>
+
+  <Footer />
+
+  <noscript>
+    <div
+      class="fixed inset-x-4 bottom-4 z-50 rounded-2xl border border-amber/30 bg-ink-soft p-4 text-center text-sm text-ivory shadow-2xl shadow-black/40"
+    >
+      Formulir interaktif memerlukan JavaScript. Pesan langsung melalui
+      <a
+        href={inquiryUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-semibold text-amber-bright underline underline-offset-4"
+      >
+        WhatsApp
+      </a>.
+    </div>
+  </noscript>
+
+  <script>
+    import '../scripts/motion';
+  </script>
+</BaseLayout>

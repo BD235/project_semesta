@@ -1,0 +1,272 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+    background-color: #0a0a0a;
+    color: #ffffff;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  body {
+    margin: 0;
+    background-color: #0a0a0a;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+}
+
+.trusted-fade-mask {
+  mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.45) 0%,
+    rgba(0, 0, 0, 1) 14%,
+    rgba(0, 0, 0, 1) 80%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.45) 0%,
+    rgba(0, 0, 0, 1) 14%,
+    rgba(0, 0, 0, 1) 80%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+}
+
+/* Top scroll progress bar */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 50;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  background: linear-gradient(90deg, #ff551a 0%, #ff8a3d 100%);
+  box-shadow: 0 0 12px rgba(255, 85, 26, 0.85);
+}
+
+/* Global subtle ambient cursor aura */
+.cursor-aura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 340px;
+  height: 340px;
+  margin-left: -170px;
+  margin-top: -170px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle,
+    rgba(255, 92, 28, 0.16) 0%,
+    rgba(255, 92, 28, 0.05) 40%,
+    rgba(0, 0, 0, 0) 70%
+  );
+  transition: opacity 0.3s ease;
+  will-change: transform, opacity;
+}
+
+/* Living Hero Aurora Orbs */
+@keyframes aurora-drift-a {
+  0% {
+    opacity: 0.65;
+    transform: translate3d(-6%, -4%, 0) scale(0.94);
+  }
+  100% {
+    opacity: 0.95;
+    transform: translate3d(8%, 6%, 0) scale(1.14);
+  }
+}
+
+@keyframes aurora-drift-b {
+  0% {
+    opacity: 0.5;
+    transform: translate3d(6%, 4%, 0) scale(1.08);
+  }
+  100% {
+    opacity: 0.85;
+    transform: translate3d(-10%, -6%, 0) scale(0.95);
+  }
+}
+
+.aurora-drift-a {
+  animation: aurora-drift-a 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.aurora-drift-b {
+  animation: aurora-drift-b 10s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Hero portrait gentle idle float */
+@keyframes portrait-float {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.portrait-float {
+  animation: portrait-float 6s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Crisp seamless infinite logo marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: marquee-scroll 18s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Service item interactive hover hairline */
+.service-item {
+  position: relative;
+  padding-top: 10px;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36px;
+  height: 1.5px;
+  background: linear-gradient(90deg, #f2541b 0%, #ff8a3d 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-item:hover {
+  transform: translateY(-6px);
+}
+
+.service-item:hover::before {
+  transform: scaleX(1);
+}
+
+/* Nav link underline sweep */
+.nav-link {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 2px;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1.5px;
+  background-color: rgba(255, 255, 255, 0.92);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+/* Double-arrow pill button micro-interaction */
+.cta-pill {
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.cta-pill-white:hover {
+  box-shadow: 0 12px 28px -6px rgba(255, 255, 255, 0.32);
+}
+
+.cta-pill-orange:hover {
+  box-shadow: 0 12px 30px -6px rgba(242, 84, 27, 0.65);
+}
+
+.cta-arrow-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-arrow-primary,
+.cta-arrow-secondary {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cta-arrow-primary {
+  transform: translateX(0);
+}
+
+.cta-arrow-secondary {
+  transform: translateX(-150%);
+}
+
+.cta-pill:hover .cta-arrow-primary {
+  transform: translateX(150%);
+}
+
+.cta-pill:hover .cta-arrow-secondary {
+  transform: translateX(0);
+}
+
+/* 3D tilt portfolio card + specular glare */
+.portfolio-card {
+  transform-style: preserve-3d;
+  transition:
+    box-shadow 0.45s ease,
+    border-color 0.45s ease;
+}
+
+.portfolio-card:hover {
+  box-shadow: 0 26px 54px -16px rgba(0, 0, 0, 0.9);
+}
+
+.card-glare {
+  background: radial-gradient(
+    circle 280px at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0) 70%
+  );
+}

@@ -1,0 +1,139 @@
+---
+import {
+  BadgeDollarSign,
+  Gauge,
+  GraduationCap,
+  Map as MapIcon,
+  PackageCheck,
+  Timer,
+} from '@lucide/astro';
+import SectionHeading from './SectionHeading.astro';
+
+const cards = [
+  {
+    id: 'origin',
+    icon: MapIcon,
+    eyebrow: 'Sumber langsung',
+    title: 'Enam terroir, satu standar rasa.',
+    body: 'Kami bekerja langsung dengan petani dan koperasi di enam daerah. Setiap lot dipilih lewat blind cupping, bukan sekadar nama besar.',
+    span: 'md:col-span-2 lg:col-span-7 lg:row-span-2',
+    featured: true,
+  },
+  {
+    id: 'fresh',
+    icon: Timer,
+    eyebrow: 'Roast-to-order',
+    title: '48 jam dari roastery ke kurir.',
+    body: 'Kopi dipanggang setelah pesanan masuk, bukan disimpan berbulan-bulan di gudang.',
+    span: 'lg:col-span-5',
+  },
+  {
+    id: 'cupping',
+    icon: Gauge,
+    eyebrow: 'Quality control',
+    title: 'Skor cupping 84+.',
+    body: 'Setiap batch melewati QC cupping dan pencatatan profil sebelum dikirim ke mitra.',
+    span: 'lg:col-span-5',
+  },
+  {
+    id: 'pricing',
+    icon: BadgeDollarSign,
+    eyebrow: 'Kemitraan',
+    title: 'Harga B2B yang transparan.',
+    body: 'MOQ 5 kg, tanpa biaya tersembunyi. Harga menyesuaikan volume dan frekuensi order.',
+    span: 'lg:col-span-4',
+  },
+  {
+    id: 'white-label',
+    icon: PackageCheck,
+    eyebrow: 'White-label',
+    title: 'Kemasan dengan brand Anda.',
+    body: 'Mulai paket 20 kg, kami bantu label, kemasan, dan uji coba produk untuk pasar Anda.',
+    span: 'lg:col-span-4',
+  },
+  {
+    id: 'barista',
+    icon: GraduationCap,
+    eyebrow: 'Pendampingan',
+    title: 'Barista Anda, tim kami.',
+    body: 'Sesi kalibrasi resep, dial-in espresso, dan troubleshooting menu bersama tim roastery.',
+    span: 'lg:col-span-4',
+  },
+];
+
+const origins = [
+  { name: 'Gayo', region: 'Aceh' },
+  { name: 'Sapan', region: 'Toraja' },
+  { name: 'Kintamani', region: 'Bali' },
+  { name: 'Bajawa', region: 'Flores' },
+  { name: 'Puntang', region: 'Jawa Barat' },
+  { name: 'Arjuna', region: 'Jawa Timur' },
+];
+---
+
+<section id="keunggulan" class="section relative scroll-mt-24">
+  <div class="shell">
+    <SectionHeading
+      eyebrow="Keunggulan"
+      titleId="keunggulan-title"
+      title="Bukan sekadar biji kopi."
+      description="Dari kebun sampai cangkir, setiap tahap punya standar. Inilah yang membuat mitra kami bisa menyajikan rasa yang sama setiap hari."
+    />
+
+    <div class="mt-12 grid gap-4 md:grid-cols-2 lg:mt-16 lg:grid-cols-12">
+      {
+        cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <article
+              data-reveal
+              class:list={[
+                'group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.02] p-6 transition-transform duration-300 ease-out hover:-translate-y-1 sm:p-8',
+                card.span,
+                card.featured && 'flex min-h-[26rem] flex-col justify-between bg-gradient-to-br from-white/[0.05] to-white/[0.01]',
+              ]}
+            >
+              {card.featured && (
+                <div
+                  class="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-amber/10 blur-3xl"
+                  aria-hidden="true"
+                />
+              )}
+
+              <div>
+                <span class="flex size-10 items-center justify-center rounded-xl border border-amber/20 bg-amber/10 text-amber-bright">
+                  <Icon class="size-5" aria-hidden="true" />
+                </span>
+                <p class="mt-6 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-muted">
+                  {card.eyebrow}
+                </p>
+                <h3 class:list={['mt-3 font-semibold tracking-[-0.03em] text-ivory', card.featured ? 'max-w-lg text-3xl leading-[1.05] sm:text-4xl' : 'text-xl leading-tight']}>
+                  {card.title}
+                </h3>
+                <p class="mt-4 max-w-xl text-sm leading-7 text-muted">{card.body}</p>
+              </div>
+
+              {card.featured && (
+                <ul class="mt-8 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                  {origins.map((origin, index) => (
+                    <li class="flex items-center justify-between gap-4 border-b border-white/10 pb-2 text-sm">
+                      <span class="flex items-center gap-3 text-ivory">
+                        <span class="w-4 text-[0.65rem] text-zinc-600 tabular-nums">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        {origin.name}
+                      </span>
+                      <span class="text-xs uppercase tracking-[0.12em] text-muted">
+                        {origin.region}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>

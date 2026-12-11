@@ -1,0 +1,823 @@
+Project sakuguard {
+  database_type: 'PostgreSQL'
+  Note: 'Blueprint v2. RLS/RPC/partial uniques/composite-owner FKs diterapkan di SQL, lihat 02_Database.md.'
+}
+
+Table auth.users {
+  id uuid [pk]
+}
+
+Table public.profiles {
+
+  Note: 'Satu profil per akun; user_id unique.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  display_name text [note: 'Nama tampilan']
+
+  timezone text [note: 'Zona IANA, default Asia/Jakarta']
+
+  currency text [note: 'IDR saja']
+
+  cycle_type text [note: 'monthly/weekly/custom']
+
+  income_day smallint [note: 'Nullable 1–31']
+
+  onboarding_completed_at timestamptz [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.wallets {
+
+  Note: 'Saldo dihitung dari ledger, tidak ada current_balance editable.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  name text [note: 'Nama wajib']
+
+  kind text [note: 'cash/bank/ewallet/other']
+
+  include_in_spendable boolean [note: 'Apakah dana bisa dipakai belanja']
+
+  archived_at timestamptz [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.categories {
+
+  Note: 'Maksimum dua tingkat, tanpa siklus, kind parent sama.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  name text [note: 'Wajib']
+
+  kind text [note: 'income/expense']
+
+  parent_id uuid [note: 'Nullable parent']
+
+  is_essential boolean [note: 'Diatur pengguna']
+
+  icon_key text [note: 'Identifier lintas platform']
+
+  sort_order integer [note: 'Urutan']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.financial_periods {
+
+  Note: 'Awal inklusif, akhir eksklusif; tidak overlap per user.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  start_date date [note: 'Inklusif']
+
+  end_date date [note: 'Eksklusif, > start']
+
+  timezone_snapshot text [note: 'Zona pembatas hari']
+
+  status text [note: 'open/closed']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.budgets {
+
+  Note: 'Satu budget per kategori daun per periode.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  period_id uuid [note: 'Wajib']
+
+  category_id uuid [note: 'Expense leaf']
+
+  rollover_policy text [note: 'none/positive_only/signed']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.budget_allocations {
+
+  Note: 'Delta alokasi; transfer tidak memindahkan kas.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  budget_id uuid [note: 'Wajib']
+
+  amount bigint [note: 'Signed nonzero']
+
+  reason text [note: 'initial/increase/decrease/transfer/rollover']
+
+  operation_id uuid [note: 'Pasangan perubahan atomik']
+
+  source_budget_id uuid [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.transactions {
+
+  Note: 'Header satu kejadian; entries adalah dampaknya.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  kind text [note: 'income/expense/transfer/opening_balance/adjustment/loan/repayment/refund/split_payment/split_settlement']
+
+  occurred_at timestamptz [note: 'Waktu kejadian']
+
+  note text [note: 'Nullable maksimal 1000']
+
+  source text [note: 'manual/import/recurring/receipt/voice']
+
+  reverses_transaction_id uuid [note: 'Nullable koreksi']
+
+  recurring_occurrence_id uuid [note: 'Nullable unique aktif']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.transaction_entries {
+
+  Note: 'Arus kas dan expense dipisah; bukan debit/kredit lengkap.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  transaction_id uuid [note: 'Header wajib']
+
+  wallet_id uuid [note: 'Nullable baris nonkas']
+
+  amount bigint [note: 'Signed arus kas; 0 bila nonkas']
+
+  report_kind text [note: 'income/expense/none']
+
+  report_amount bigint [note: 'Signed nilai laporan; 0 jika none']
+
+  category_id uuid [note: 'Wajib income/expense']
+
+  debt_id uuid [note: 'Nullable']
+
+  goal_id uuid [note: 'Nullable']
+
+  split_expense_id uuid [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.recurring_rules {
+
+  Note: 'MVP income/expense; recurring transfer ditunda.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  name text [note: 'Nama']
+
+  kind text [note: 'income/expense']
+
+  amount bigint [note: 'Positif']
+
+  wallet_id uuid [note: 'Wajib']
+
+  category_id uuid [note: 'Wajib']
+
+  frequency text [note: 'daily/weekly/monthly']
+
+  interval_count integer [note: '>0']
+
+  anchor_date date [note: 'Anchor asli']
+
+  timezone text [note: 'Zona aturan']
+
+  next_due_date date [note: 'Tanggal berikutnya']
+
+  end_date date [note: 'Nullable']
+
+  mode text [note: 'remind_only/auto_post']
+
+  is_active boolean [note: 'Aktif']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.recurring_occurrences {
+
+  Note: 'Unique rule + due_date; satu transaksi menunjuk occurrence, bukan FK melingkar dua arah.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  rule_id uuid [note: 'Wajib']
+
+  due_date date [note: 'Jadwal']
+
+  expected_amount bigint [note: 'Positif']
+
+  status text [note: 'planned/posted/skipped']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.debts {
+
+  Note: 'Pokok awal, status dihitung dari pembayaran.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  direction text [note: 'i_owe/owed_to_me']
+
+  counterparty_name text [note: 'Nama pihak']
+
+  principal_amount bigint [note: 'Positif']
+
+  opened_on date [note: 'Tanggal mulai']
+
+  due_date date [note: 'Nullable']
+
+  opening_transaction_id uuid [note: 'Nullable utang historis']
+
+  note text [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.debt_payments {
+
+  Note: 'Kas dan pembayaran ditulis atomik.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  debt_id uuid [note: 'Wajib']
+
+  transaction_id uuid [note: 'Wajib unique']
+
+  principal_amount bigint [note: '>0']
+
+  interest_amount bigint [note: '>=0']
+
+  paid_at timestamptz [note: 'Waktu']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.split_groups {
+
+  Note: 'Catatan pribadi, bukan grup akses multiakun.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  name text [note: 'Nama']
+
+  description text [note: 'Nullable']
+
+  archived_at timestamptz [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.split_members {
+
+  Note: 'Maksimum satu anggota self aktif per grup.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  group_id uuid [note: 'Wajib']
+
+  display_name text [note: 'Nama']
+
+  is_self boolean [note: 'Anggota pemilik akun']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.split_expenses {
+
+  Note: 'Finalisasi memeriksa total pay dan shares.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  group_id uuid [note: 'Wajib']
+
+  title text [note: 'Nama tagihan']
+
+  total_amount bigint [note: 'Positif']
+
+  occurred_at timestamptz [note: 'Waktu']
+
+  split_method text [note: 'equal/percentage/weight/custom']
+
+  category_id uuid [note: 'Expense pribadi']
+
+  status text [note: 'draft/finalized']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.split_payments {
+
+  Note: 'Pembayaran ke merchant; mendukung beberapa pembayar.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  split_expense_id uuid [note: 'Wajib']
+
+  member_id uuid [note: 'Anggota grup sama']
+
+  amount bigint [note: '>0']
+
+  transaction_id uuid [note: 'Nullable hanya self']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.split_shares {
+
+  Note: 'Bagian kewajiban, bukan pembayaran.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  split_expense_id uuid [note: 'Wajib']
+
+  member_id uuid [note: 'Anggota grup sama']
+
+  weight numeric(18,6) [note: 'Nullable']
+
+  basis_points integer [note: 'Nullable 10000 = 100%']
+
+  amount_due bigint [note: '>=0']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.split_settlements {
+
+  Note: 'Perpindahan antarteman, bukan bayar merchant.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  group_id uuid [note: 'Wajib']
+
+  from_member_id uuid [note: 'Pengirim']
+
+  to_member_id uuid [note: 'Penerima berbeda']
+
+  amount bigint [note: '>0']
+
+  paid_at timestamptz [note: 'Waktu']
+
+  transaction_id uuid [note: 'Nullable hanya self']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.goals {
+
+  Note: 'Target, bukan dompet baru otomatis.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  name text [note: 'Nama']
+
+  target_amount bigint [note: '>0']
+
+  deadline date [note: 'Nullable']
+
+  status text [note: 'active/completed/cancelled']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.goal_contributions {
+
+  Note: 'Cadangan terikat wallet untuk hindari hitung ganda.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  goal_id uuid [note: 'Wajib']
+
+  wallet_id uuid [note: 'Lokasi dana']
+
+  amount bigint [note: 'Signed setoran/penarikan']
+
+  contributed_at timestamptz [note: 'Waktu']
+
+  transaction_id uuid [note: 'Nullable jika transfer terkait']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.receipt_attachments {
+
+  Note: 'Struk transaksi; OCR draft terpisah tidak langsung posting.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  transaction_id uuid [note: 'Wajib']
+
+  storage_path text [note: 'Path private bucket, bukan signed URL']
+
+  mime_type text [note: 'image/jpeg,image/png,image/webp']
+
+  size_bytes bigint [note: '1–5242880']
+
+  upload_status text [note: 'pending/ready/failed']
+
+  extracted_data jsonb [note: 'Nullable draft OCR']
+
+  confirmed_at timestamptz [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.notification_preferences {
+
+  Note: 'user_id unique.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  budget_enabled boolean [note: 'Default true']
+
+  bill_enabled boolean [note: 'Default true']
+
+  debt_enabled boolean [note: 'Default true']
+
+  weekly_enabled boolean [note: 'Default true']
+
+  hide_amounts boolean [note: 'Default true']
+
+  quiet_start time [note: 'Nullable']
+
+  quiet_end time [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.notifications {
+
+  Note: 'Server-generated, dedup_key unique per user.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  kind text [note: 'budget/bill/debt/weekly/emergency']
+
+  title text [note: 'Judul']
+
+  body text [note: 'Pesan']
+
+  dedup_key text [note: 'Kunci deduplikasi']
+
+  entity_id uuid [note: 'Nullable reference polimorfik bukan FK']
+
+  scheduled_at timestamptz [note: 'Jadwal']
+
+  read_at timestamptz [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.devices {
+
+  Note: 'Bukan session autentikasi.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  platform text [note: 'android/web']
+
+  push_token text [note: 'Nullable sensitif']
+
+  last_seen_at timestamptz [note: 'Aktivitas']
+
+  revoked_at timestamptz [note: 'Nullable']
+
+  created_at timestamptz [note: 'Ditetapkan server']
+
+  updated_at timestamptz [note: 'Ditetapkan server']
+
+  version bigint [note: 'Versi server mulai 1']
+
+  deleted_at timestamptz [note: 'Nullable tombstone']
+
+}
+
+Table public.mutation_receipts {
+
+  Note: 'Server-only writes; immutable.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  operation_id uuid [note: 'Unique per user']
+
+  request_hash text [note: 'Payload canonical hash']
+
+  result jsonb [note: 'Acknowledgement bukan secret']
+
+  created_at timestamptz [note: 'Server']
+
+}
+
+Table public.sync_state {
+
+  Note: 'Satu row per user; lock serialisasi dan revision counter.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  last_revision bigint [note: 'Counter transactional per user']
+
+  min_available_revision bigint [note: 'Batas retensi']
+
+  updated_at timestamptz [note: 'Server']
+
+}
+
+Table public.change_batches {
+
+  Note: 'Satu revision memuat seluruh operasi atomik.'
+
+  id uuid [pk, note: 'Primary key UUID dibuat sebelum sync']
+
+  user_id uuid [not null, note: 'Pemilik Auth; wajib']
+
+  revision bigint [note: 'Unique user + revision']
+
+  operation_id uuid [note: 'ID mutasi']
+
+  changes jsonb [note: 'Daftar upsert/tombstone + versi; tanpa secret']
+
+  created_at timestamptz [note: 'Server']
+
+}
+
+Ref: public.profiles.user_id > auth.users.id
+Ref: public.wallets.user_id > auth.users.id
+Ref: public.categories.user_id > auth.users.id
+Ref: public.categories.parent_id > public.categories.id
+Ref: public.financial_periods.user_id > auth.users.id
+Ref: public.budgets.user_id > auth.users.id
+Ref: public.budgets.period_id > public.financial_periods.id
+Ref: public.budgets.category_id > public.categories.id
+Ref: public.budget_allocations.user_id > auth.users.id
+Ref: public.budget_allocations.budget_id > public.budgets.id
+Ref: public.budget_allocations.source_budget_id > public.budgets.id
+Ref: public.transactions.user_id > auth.users.id
+Ref: public.transactions.reverses_transaction_id > public.transactions.id
+Ref: public.transactions.recurring_occurrence_id > public.recurring_occurrences.id
+Ref: public.transaction_entries.user_id > auth.users.id
+Ref: public.transaction_entries.transaction_id > public.transactions.id
+Ref: public.transaction_entries.wallet_id > public.wallets.id
+Ref: public.transaction_entries.category_id > public.categories.id
+Ref: public.transaction_entries.debt_id > public.debts.id
+Ref: public.transaction_entries.goal_id > public.goals.id
+Ref: public.transaction_entries.split_expense_id > public.split_expenses.id
+Ref: public.recurring_rules.user_id > auth.users.id
+Ref: public.recurring_rules.wallet_id > public.wallets.id
+Ref: public.recurring_rules.category_id > public.categories.id
+Ref: public.recurring_occurrences.user_id > auth.users.id
+Ref: public.recurring_occurrences.rule_id > public.recurring_rules.id
+Ref: public.debts.user_id > auth.users.id
+Ref: public.debts.opening_transaction_id > public.transactions.id
+Ref: public.debt_payments.user_id > auth.users.id
+Ref: public.debt_payments.debt_id > public.debts.id
+Ref: public.debt_payments.transaction_id > public.transactions.id
+Ref: public.split_groups.user_id > auth.users.id
+Ref: public.split_members.user_id > auth.users.id
+Ref: public.split_members.group_id > public.split_groups.id
+Ref: public.split_expenses.user_id > auth.users.id
+Ref: public.split_expenses.group_id > public.split_groups.id
+Ref: public.split_expenses.category_id > public.categories.id
+Ref: public.split_payments.user_id > auth.users.id
+Ref: public.split_payments.split_expense_id > public.split_expenses.id
+Ref: public.split_payments.member_id > public.split_members.id
+Ref: public.split_payments.transaction_id > public.transactions.id
+Ref: public.split_shares.user_id > auth.users.id
+Ref: public.split_shares.split_expense_id > public.split_expenses.id
+Ref: public.split_shares.member_id > public.split_members.id
+Ref: public.split_settlements.user_id > auth.users.id
+Ref: public.split_settlements.group_id > public.split_groups.id
+Ref: public.split_settlements.from_member_id > public.split_members.id
+Ref: public.split_settlements.to_member_id > public.split_members.id
+Ref: public.split_settlements.transaction_id > public.transactions.id
+Ref: public.goals.user_id > auth.users.id
+Ref: public.goal_contributions.user_id > auth.users.id
+Ref: public.goal_contributions.goal_id > public.goals.id
+Ref: public.goal_contributions.wallet_id > public.wallets.id
+Ref: public.goal_contributions.transaction_id > public.transactions.id
+Ref: public.receipt_attachments.user_id > auth.users.id
+Ref: public.receipt_attachments.transaction_id > public.transactions.id
+Ref: public.notification_preferences.user_id > auth.users.id
+Ref: public.notifications.user_id > auth.users.id
+Ref: public.devices.user_id > auth.users.id
+Ref: public.mutation_receipts.user_id > auth.users.id
+Ref: public.sync_state.user_id > auth.users.id
+Ref: public.change_batches.user_id > auth.users.id

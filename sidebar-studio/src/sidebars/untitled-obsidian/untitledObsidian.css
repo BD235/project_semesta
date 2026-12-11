@@ -1,0 +1,94 @@
+.uo-sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+  user-select: none;
+  overflow: visible;
+}
+
+.uo-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.uo-item:hover:not(.uo-item-active) {
+  background-color: var(--sb-hover);
+}
+
+.uo-item-active-dark {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.025) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--sb-active-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.uo-item-active-light {
+  background-color: var(--sb-active-bg);
+  border-color: var(--sb-border);
+  color: var(--sb-active-text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+/* Vertical timeline rail + glowing active dot (1:1 Reference 04) */
+.uo-timeline {
+  position: relative;
+  margin-left: 19px;
+  padding-left: 18px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.uo-timeline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 1.5px;
+  background-color: var(--sb-border);
+}
+
+.uo-timeline-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.uo-timeline-dot {
+  position: absolute;
+  left: -20.5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--sb-dot);
+  box-shadow: 0 0 8px var(--sb-dot-glow);
+  z-index: 2;
+}
+
+.uo-popover {
+  position: absolute;
+  left: calc(100% + 12px);
+  bottom: 0;
+  width: 214px;
+  z-index: 50;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.45);
+}

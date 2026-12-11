@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "PulseAI",
+  "short_name": "PulseAI",
+  "description": "Deterministic index migrations for high-scale PostgreSQL.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
